@@ -75,6 +75,11 @@ module lssit_gpu_mod
     ! contadores (medicao): chamadas de prepare, padroes novos, tempo total de prepare
     integer :: nprep = 0, nnew = 0
     real(8) :: t_prep_tot_ms = 0.0d0
+    ! medicao: tempo de parede (s) de lssit_gpu_init, incluindo a criacao do contexto;
+    ! memoria alocada (bytes), maior buffer do SpMV e memoria do device consumida
+    ! pelas alocacoes segundo hipMemGetInfo
+    real(8) :: t_init = 0.0d0
+    integer(8) :: mem_alloc = 0, buf_max = 0, mem_dev = 0
   end type lssit_gpu_type
 
   ! blocos maximos das reducoes do CG (tem que bater com cgm_kernels.cpp)
@@ -88,6 +93,12 @@ contains
   subroutine lssit_gpu_init(gpu, n, hnnzmax)
     type(lssit_gpu_type), intent(inout) :: gpu
     integer, intent(in) :: n, hnnzmax
+    integer(8) :: t0, t1, rate
+    integer(c_size_t) :: free0, free1, total
+
+    ! medicao: o 1o hipMemGetInfo cria o contexto, entao entra em t_init
+    call system_clock(t0, rate)
+    call hipCheck(hipMemGetInfo(free0, total))
 
     gpu%n = n;  gpu%hnnzmax = hnnzmax
     allocate(gpu%srow(hnnzmax), gpu%scol(hnnzmax), gpu%sfrvar(n), gpu%renum(n), gpu%alen(n), &
@@ -122,6 +133,16 @@ contains
     gpu%has_pattern = .false.
     gpu%nprep = 0;  gpu%nnew = 0;  gpu%t_prep_tot_ms = 0.0d0
     gpu%initialized = .true.
+
+    ! medicao: bytes pedidos acima (Hessiana: 40*hnnzmax + 4*(n+1); 11 vetores
+    ! double e 2 int de tamanho n; reducoes) e o que o device acusa
+    call hipCheck(hipDeviceSynchronize())
+    call hipCheck(hipMemGetInfo(free1, total))
+    call system_clock(t1)
+    gpu%t_init = real(t1 - t0, 8) / real(rate, 8)
+    gpu%mem_alloc = 40_8 * hnnzmax + 4_8 * (n + 1) + 96_8 * n + 8_8 * 7 * cg_maxb + 4 + 16 * 8
+    gpu%mem_dev = int(free0 - free1, 8)
+    gpu%buf_max = 0
   end subroutine lssit_gpu_init
 
   ! *****************************************************************
@@ -309,6 +330,7 @@ contains
     call hs_check(hs_spmv_buffer_size(gpu%handle, HS_OP_N, c_loc(one), gpu%mat, gpu%vx, &
                   c_loc(zero), gpu%vy, HS_R_64F, HS_SPMV_ALG_DEFAULT, bsz), "SpMV_bufferSize")
     call hs_alloc_buffer(gpu%d_buf, bsz)          ! nulo se bsz == 0
+    gpu%buf_max = max(gpu%buf_max, int(bsz, 8))
 
     call system_clock(count_rate=rate)
     call system_clock(t0)

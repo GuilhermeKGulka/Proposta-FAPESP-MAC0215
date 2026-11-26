@@ -1,6 +1,6 @@
 # Medição justa de desempenho CPU × GPU (mês 5)
 
-> Status: **proposta para aprovação** (26/11/2026). Nada aqui foi implementado.
+> Status: **aprovado em 26/11/2026**. Passo 1 (instrumentação) feito; o andamento está no §8.
 > Base: PLANO §7.2 e §11, proposta FAPESP §6.1 e §6.3, e o código da fase 6 (`main`).
 
 ## 1. Objetivo e escopo
@@ -58,12 +58,26 @@ Todas em **tempo de parede** (`system_clock`, contador de 64 bits), por execuç�
 - **Macro `GENCAN_TIMING`**, independente de `GENCAN_GPU`, ligada por uma opção do CMake (`-DGENCAN_TIMING=ON`) nos dois executáveis.
   - Sem a macro, os fontes ficam como hoje, e o `compare-cpu-ref.sh` continua exigindo 0 diferenças.
   - O custo dos cronômetros (duas leituras de relógio por chamada do `cgm` e do `preparehv`) é desprezível, mas o build de medição e o de validação ficam separados assim mesmo.
-- **Pontos instrumentados**, em blocos curtos:
-  - `cgm`: cronômetro em volta da rotina inteira. Pega os dois caminhos, porque o desvio para o `cgm_gpu` está dentro dela. Acumula `t_cg` e `it_cg`.
-  - `preparehv`: cronômetro em volta da rotina. Acumula `t_prep`, `nnz` e `nnz_face`.
-  - `lssit_gpu`: `t_init` e `mem_gpu`.
-- **Acumuladores:** variáveis de módulo no `lssit` (o módulo comum a `cgm`, `preparehv` e `cutestma`), zeradas no `lssitini`.
-- **`cutestma`:** mede `t_solve` com `system_clock`. Escreve as métricas novas numa linha própria de saída e como colunas extras da tabela. As colunas atuais e o `cpu_time` continuam.
+- **Pontos instrumentados** (como foi implementado em 26/11/2026):
+  - **`gencan.f90`, nos dois lugares em que aparece a sequência `preparehv` → `cgm`** (`genuncb` e `gencanb`). São três chamadas de uma linha, cada uma sob `#ifdef GENCAN_TIMING`:
+    - `tm_marca(lssit)` antes do `preparehv`;
+    - `tm_acum_prep(lssit)` entre o `preparehv` e o `cgm`;
+    - `tm_acum_cg(cgiter)` depois do `cgm`.
+  - O cronômetro ficou no ponto de chamada, e não dentro do `cgm`, porque o `cgm` tem nove `return` (seria um bloco em cada). Medido assim, o tempo do `cgm` pega os dois caminhos, porque o desvio para o `cgm_gpu` está dentro dele.
+  - `lssit.f90`: os acumuladores (variáveis de módulo `tm_*`, zeradas no `lssitini`) e as três rotinas acima.
+  - O `nnz` da Hessiana é contado uma vez, na primeira chamada, a partir do COO do `evalh`, antes de marcar o tempo.
+  - O `nnz` da face só é registrado no modo GPU (é o `nnz` do CSR montado). Na CPU custaria uma passada extra pelo COO a cada passo.
+  - `lssit_gpu.f90` (sempre, sem macro, porque custa só duas leituras de relógio e somas):
+    - `t_init`, que inclui a criação do contexto;
+    - `mem_alloc`, a soma das alocações do Gencan;
+    - `buf_max`, o maior buffer do SpMV;
+    - `mem_dev`, o que o `hipMemGetInfo` acusa. Ele é bem maior que `mem_alloc` porque inclui o que o hipSPARSE aloca internamente e o arredondamento das alocações. Na OBSTCLAE deu 159 MB contra 2,6 MB.
+  - `t_prep` inclui `t_init`, porque a GPU é inicializada no primeiro `preparehv`. A análise usa `t_prep − t_init`.
+- **`cutestma`:**
+  - mede `t_solve` com `system_clock` sempre, e imprime a linha `Wall-clock time in seconds`;
+  - com a macro, escreve também `medicao.txt` (uma linha, separada por espaços): `pname n nbds istop ierr f gpsupn iter fcnt gcnt hcnt t_solve t_cpu t_init t_prep t_cg it_cg ncg nprep nnzh nnzface_media mem_alloc mem_dev`;
+  - o `tabline.txt` e o `cpu_time` continuam iguais.
+- **Presets:** `amd-medicao` e `nvidia-medicao` (diretórios `build/<preset>-medicao`). Os presets `amd`, `nvidia` e `cpu` fixam `GENCAN_TIMING=OFF`.
 - **Profilers** (`nsys` no NVIDIA, `rocprofv3` no AMD) em ODNAMUR, WALL50 e um grande sem caixa. Servem para separar SpMV, kernels, transferências e sincronizações dentro de `t_cg` e `t_prep`, e decidir o §7.3.
 
 ## 5. Protocolo
@@ -71,7 +85,9 @@ Todas em **tempo de parede** (`system_clock`, contador de 64 bits), por execuç�
 - **Builds:** `gfortran -O3` igual nos dois modos (o preset da máquina). CPU de referência com **um núcleo**, como o Gencan original; a comparação contra CPU multinúcleo fica fora do escopo e é declarada no relatório.
 - **Máquina:** sem outras cargas e, se possível, com o governador de frequência em `performance`. Registrar CPU, GPU, versões do driver/ROCm/CUDA, gfortran e `hipcc`.
 - **Repetições:** uma execução de aquecimento descartada, depois **5 repetições** (3 quando uma execução passa de ~5 min), com média e desvio padrão de cada métrica.
-- **Limites:** sem `ulimit` de tempo de CPU. Como segurança, um limite de tempo de parede generoso por execução (proposta: 1 h), registrado como "não terminou" na tabela.
+- **Limites:** sem `ulimit` de tempo de CPU. Como segurança, um limite de 1 h de tempo de parede por execução.
+  - Toda execução que estoura o limite é registrada como "não terminou", com problema, tamanho, modo e o tempo decorrido.
+  - Essas execuções entram numa **lista à parte no relatório**, porque são justamente as que mais interessam à GPU (pedido do usuário, 26/11/2026). Se só um dos modos estourar, o speedup é reportado como limite inferior (`> 3600 s / T_GPU`).
 - **Configuração do Gencan:** `precond = .true.` (padrão da referência), `eps = 1e-8`.
 - **Validação em toda execução:** critério do §2.1, aplicado e marcado na tabela.
 - **Script:** um `run-medicao.sh` novo (ou uma opção do `run-cutest-gpu.sh`) que, para cada problema e tamanho, compila uma vez e roda aquecimento + repetições em CPU e GPU. Retomável, com um CSV de saída por máquina.
@@ -97,7 +113,13 @@ Todas em **tempo de parede** (`system_clock`, contador de 64 bits), por execuç�
 
 ## 8. Passos (cada um com commit e, se mexer em código GPU, entrada no changelog)
 
-1. **Instrumentação:** `GENCAN_TIMING` no CMake, no `lssit`, no `cgm` e no `lssit_gpu`, e o tempo de parede no `cutestma`. Validação: `compare-cpu-ref.sh` com a macro desligada (0 diferenças), testes sintéticos, e `pequena.txt` com a macro ligada para conferir que `t_cg + t_prep ≤ t_solve` e que as contagens batem.
+1. **[FEITO 26/11, AMD]** **Instrumentação:** `GENCAN_TIMING` no CMake, no `lssit`, no `gencan` (pontos de chamada) e no `lssit_gpu`, e o tempo de parede no `cutestma`.
+   - Resultado: `compare-cpu-ref.sh` com 0 diferenças, testes 6/6 e 9/9, e `pequena.txt` com a macro com contagens e `f` idênticos às tabelas da fase 6 e `t_cg + t_prep ≤ t_solve` em todos.
+   - Observações:
+     - o `t_init` é ~0,1 s no AMD;
+     - o total de iterações de CG pode diferir em 1–2 entre CPU e GPU (BDQRTIC 102/100, TORSION1 1028/1029), com as iterações externas e as contagens idênticas: um CG parou uma iteração antes ou depois, por arredondamento no critério de parada.
+
+   Plano original do passo: Validação: `compare-cpu-ref.sh` com a macro desligada (0 diferenças), testes sintéticos, e `pequena.txt` com a macro ligada para conferir que `t_cg + t_prep ≤ t_solve` e que as contagens batem.
 2. **Parâmetros do SIF no CMake** (`PROBLEM_PARAMS`) e escolha dos tamanhos do conjunto C, com uma rodada única de reconhecimento.
 3. **Script de medição** e **script de análise**, testados na `pequena.txt`.
 4. **NVIDIA:** o usuário roda A, B e C. É experimento longo, de algumas horas, rodado por lá.

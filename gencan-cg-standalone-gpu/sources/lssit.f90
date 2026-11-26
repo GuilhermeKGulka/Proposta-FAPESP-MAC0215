@@ -41,7 +41,17 @@ module lssit
   
   public :: lssit_type, lssitini, lssitend, preparehv, computehv, comphpre,applyhpre, &
             comphapp
-  
+
+#ifdef GENCAN_TIMING
+  ! Medicao (docs/MEDICAO.md): acumulados desde o ultimo lssitini, lidos pelo
+  ! cutestma. Tempos de parede em segundos; tm_tprep inclui tm_tinit (GPU).
+  public :: tm_marca, tm_acum_prep, tm_acum_cg
+  real(kind=8), public :: tm_tcg, tm_tprep, tm_tinit
+  integer(kind=8), public :: tm_itcg, tm_ncg, tm_nprep, tm_nnzh, tm_nnzface, tm_nface, &
+                             tm_memgpu, tm_memdev
+  integer(kind=8) :: tm_c0
+#endif
+
 contains
   
   ! *****************************************************************
@@ -82,6 +92,12 @@ contains
        write(*,*) 'ERROR: In lssitini, allocation error.'
        stop
     end if
+
+#ifdef GENCAN_TIMING
+    tm_tcg = 0.0d0;  tm_tprep = 0.0d0;  tm_tinit = 0.0d0
+    tm_itcg = 0;  tm_ncg = 0;  tm_nprep = 0;  tm_nnzh = -1
+    tm_nnzface = 0;  tm_nface = 0;  tm_memgpu = 0;  tm_memdev = 0
+#endif
 
   end subroutine lssitini
 
@@ -629,6 +645,60 @@ contains
     end if
 
   end subroutine applyhapp
+
+#ifdef GENCAN_TIMING
+  ! *****************************************************************
+  ! *****************************************************************
+
+  ! Medicao: chamadas no gencan em volta de preparehv + cgm de cada passo de
+  ! Newton. tm_marca marca o inicio; na 1a chamada conta o nnz da Hessiana
+  ! cheia a partir do COO do evalh (diagonal 1, fora da diagonal 2), antes
+  ! de marcar o tempo.
+  subroutine tm_marca(lssit)
+    type(lssit_type), intent(in) :: lssit
+    integer :: k
+    if ( tm_nnzh .lt. 0 ) then
+      tm_nnzh = 0
+      do k = 1,lssit%hne
+        if ( lssit%hrow(k) .eq. lssit%hcol(k) ) then
+          tm_nnzh = tm_nnzh + 1
+        else
+          tm_nnzh = tm_nnzh + 2
+        end if
+      end do
+    end if
+    call system_clock(tm_c0)
+  end subroutine tm_marca
+
+  ! fim do preparehv (inicio do cgm)
+  subroutine tm_acum_prep(lssit)
+    type(lssit_type), intent(in) :: lssit
+    integer(kind=8) :: c1, rate
+    call system_clock(c1, rate)
+    tm_tprep = tm_tprep + real(c1 - tm_c0, 8) / real(rate, 8)
+    tm_nprep = tm_nprep + 1
+    tm_c0 = c1
+#ifdef GENCAN_GPU
+    if ( lssit%gpu%active ) then
+      tm_nnzface = tm_nnzface + lssit%gpu%nnz
+      tm_nface   = tm_nface + 1
+      tm_tinit   = lssit%gpu%t_init
+      tm_memgpu  = lssit%gpu%mem_alloc + lssit%gpu%buf_max
+      tm_memdev  = lssit%gpu%mem_dev
+    end if
+#endif
+  end subroutine tm_acum_prep
+
+  ! fim do cgm
+  subroutine tm_acum_cg(cgiter)
+    integer, intent(in) :: cgiter
+    integer(kind=8) :: c1, rate
+    call system_clock(c1, rate)
+    tm_tcg = tm_tcg + real(c1 - tm_c0, 8) / real(rate, 8)
+    tm_itcg = tm_itcg + cgiter
+    tm_ncg = tm_ncg + 1
+  end subroutine tm_acum_cg
+#endif
 
 end module lssit
 

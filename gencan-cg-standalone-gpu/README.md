@@ -15,7 +15,7 @@ O fluxo do Gencan não muda: `evalh` → `comphpre` → `preparehv` → `cgm`.
 | `lssit_gpu.f90` | Hessiana da face na GPU: CSR montado a partir do COO do `evalh` só quando a estrutura ou a face mudam; a cada passo, envio dos valores + scatter; SpMV. Também guarda os vetores de trabalho do CG. Toda a memória da GPU é alocada uma vez. |
 | `cgm_gpu.f90` | CG com a mesma ordem de testes do `cgm`, vetores no device e uma sincronização por iteração. |
 
-O `gencan.f90`, o `cutestma.f90` e o `toyprob.f90` são iguais aos da referência.
+O `gencan.f90` e o `toyprob.f90` são iguais aos da referência. A exceção são os contadores da medição de desempenho, que só existem com a macro `GENCAN_TIMING` (presets `amd-medicao`/`nvidia-medicao`; ver `../docs/MEDICAO.md`). O `cutestma.f90` também mede o tempo de parede da chamada ao solver.
 
 Detalhes:
 - **diferenças em relação à referência, mudança por mudança:** `../docs/CHANGELOG_GPU.md`;

@@ -9,6 +9,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "GENCAN_GPU": "ON",
+        "GENCAN_TIMING": "OFF",
         "HIP_PLATFORM": "amd",
         "CMAKE_PREFIX_PATH": "/opt/rocm"
       }
@@ -20,6 +21,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "GENCAN_GPU": "ON",
+        "GENCAN_TIMING": "OFF",
         "HIP_PLATFORM": "nvidia"
       }
     },
@@ -29,13 +31,30 @@
       "binaryDir": "${sourceDir}/build/cpu",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "GENCAN_GPU": "OFF"
+        "GENCAN_GPU": "OFF",
+        "GENCAN_TIMING": "OFF"
       }
+    },
+    {
+      "name": "amd-medicao",
+      "inherits": "amd",
+      "displayName": "AMD com os contadores da medicao (GENCAN_TIMING)",
+      "binaryDir": "${sourceDir}/build/amd-medicao",
+      "cacheVariables": { "GENCAN_TIMING": "ON" }
+    },
+    {
+      "name": "nvidia-medicao",
+      "inherits": "nvidia",
+      "displayName": "NVIDIA com os contadores da medicao (GENCAN_TIMING)",
+      "binaryDir": "${sourceDir}/build/nvidia-medicao",
+      "cacheVariables": { "GENCAN_TIMING": "ON" }
     }
   ],
   "buildPresets": [
     { "name": "amd", "configurePreset": "amd" },
     { "name": "nvidia", "configurePreset": "nvidia" },
-    { "name": "cpu", "configurePreset": "cpu" }
+    { "name": "cpu", "configurePreset": "cpu" },
+    { "name": "amd-medicao", "configurePreset": "amd-medicao" },
+    { "name": "nvidia-medicao", "configurePreset": "nvidia-medicao" }
   ]
 }

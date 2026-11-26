@@ -55,7 +55,13 @@ paste -d'\n' table_cpu.txt table_gpu.txt | less -S
 
 # so CPU (sem HIP; sem CUTEst se o env nao estiver carregado)
 cmake --preset cpu && cmake --build --preset cpu && ./build/cpu/toyprob_cpu
+
+# medicao de desempenho (docs/MEDICAO.md): contadores GENCAN_TIMING, cutestma escreve medicao.txt
+cmake --preset amd-medicao -DPROBLEM=OBSTCLAE && cmake --build --preset amd-medicao
+(cd build/amd-medicao && ./cutestma_gpu > /dev/null && cat medicao.txt)
 ```
+
+- **Medição de desempenho:** sempre com os presets `*-medicao` (build separado, macro `GENCAN_TIMING`). Os presets `amd`/`nvidia`/`cpu` são de validação e fixam a macro desligada. Plano, métricas e campos do `medicao.txt` em `docs/MEDICAO.md`.
 
 - GPU e CUTEst são opcionais no CMake:
   - `GENCAN_GPU=AUTO|ON|OFF`: o padrão sem preset é `AUTO`; os presets `amd`/`nvidia` usam `ON` e o preset `cpu` usa `OFF`.
@@ -88,7 +94,9 @@ Fase 6 (no `main` desde 22/11/2026): um só código. A GPU entra por analogia, e
   - Toda a memória da GPU é alocada uma vez.
 - **`cgm.f90`:** se `lssit%gpu%active`, chama `cgm_gpu` (mesma assinatura) e retorna.
 - **`cgm_gpu.f90`:** CG com a mesma ordem de testes do `cgm`, uma sincronização por iteração e trabalho especulativo. As reduções são kernels próprios (`cgm_kernels.cpp`), e o `comphpre` continua na CPU.
-- **`gencan.f90`, `cutestma.f90` e `toyprob.f90` são iguais à referência.**
+- **`gencan.f90`:** igual à referência, exceto três chamadas de medição sob `#ifdef GENCAN_TIMING`.
+- **`toyprob.f90`:** igual à referência.
+- **`cutestma.f90`:** igual à referência, mais o tempo de parede (desde 26/11/2026) e o `medicao.txt` sob `GENCAN_TIMING`.
 - **CMake:**
   - `gencan_cpu` = os fontes sem a macro;
   - `gencan_gpu` = os mesmos fontes com `-DGENCAN_GPU`, mais `lssit_gpu`/`cgm_gpu`;

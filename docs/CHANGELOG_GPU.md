@@ -208,3 +208,26 @@ Resultados de referência (os da fase 6 serão comparados com eles):
   - `test_hess_csr` 6/6 e `test_cgm_gpu` 9/9, o que confirma que o cuSPARSE aceita colunas fora de ordem na linha do CSR;
   - CUTEst `pequena.txt` (`precond = .true.`): `iter`/`fcnt`/`gcnt`/`hcnt` idênticos entre CPU e GPU nos 6 problemas bem comportados, e `f` concorda em ≥ 1e-13. O BQPGAUSS deu 89 na CPU e 102 na GPU, por arredondamento (no AMD a GPU deu 118). Tabelas em `resultados/table_*_fase6_pre_nvidia.txt`.
   - **Fase 6 validada nos dois backends.**
+
+### 2026-11-26 — instrumentação da medição (`GENCAN_TIMING`; `docs/MEDICAO.md`, passo 1)
+- **Arquivo/rotina:** `sources/gencan.f90` (`genuncb`, `gencanb`), `sources/lssit.f90` (módulo, `lssitini`, rotinas `tm_*` novas), `sources/lssit_gpu.f90` (`lssit_gpu_init`, `setup_spmv`), `sources/cutestma.f90`, `CMakeLists.txt`, `CMakePresets.json`.
+- **O que mudou (em relação a `gencan-cg-standalone/`):**
+  - **`gencan.f90`:** primeira mudança desde a fase 6. Sob `#ifdef GENCAN_TIMING`, três chamadas de uma linha em volta de `preparehv` e `cgm`, em `genuncb` e em `gencanb`. Sem a macro, o arquivo é o original.
+  - **`lssit.f90`:** sob `#ifdef GENCAN_TIMING`, acumuladores de módulo (`tm_*`), a zeragem no `lssitini` e as rotinas `tm_marca`, `tm_acum_prep` e `tm_acum_cg`.
+  - **`lssit_gpu.f90`:** registra sempre `t_init` (inclui a criação do contexto), `mem_alloc`, `buf_max` e `mem_dev` (`hipMemGetInfo`).
+  - **`cutestma.f90`:** deixa de ser idêntico ao da referência, por decisão do usuário em 26/11/2026.
+    - Sempre mede o tempo de parede da chamada ao solver e imprime `Wall-clock time in seconds`.
+    - Com a macro, escreve `medicao.txt`; o `tabline.txt` não muda.
+    - O `cutestma.f90` passou a ser pré-processado.
+  - **CMake:**
+    - opção `GENCAN_TIMING` (padrão `OFF`) aplicada às bibliotecas e aos `cutestma_*`;
+    - presets `amd-medicao` e `nvidia-medicao`;
+    - os presets de validação fixam `OFF`.
+- **Por quê:** medição justa em tempo de parede, com decomposição (`docs/MEDICAO.md` §3–4). O `cpu_time` não serve para a GPU.
+- **Validação (AMD, 26/11/2026):**
+  - `compare-cpu-ref.sh` com 0 diferenças: a linha nova de tempo é ignorada como as outras de tempo;
+  - testes 6/6 e 9/9;
+  - build só CPU com a macro compila e roda;
+  - `HIP_PLATFORM=nvidia` em AUTO com a macro: compila só a CPU;
+  - `pequena.txt` com `amd-medicao`: contagens e `f` idênticos às tabelas da fase 6 nos dois modos, e `t_cg + t_prep ≤ t_solve` em todos.
+  - **[NÃO VERIFICADO]** build `nvidia-medicao`.

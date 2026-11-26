@@ -6,6 +6,10 @@ program gencanma
     use modgencan, only: gencan, genunc
     use iso_c_binding, only: c_ptr, c_loc, c_f_pointer
     use ieee_arithmetic, only: ieee_is_nan
+#ifdef GENCAN_TIMING
+    use lssit, only: tm_tcg, tm_tprep, tm_tinit, tm_itcg, tm_ncg, tm_nprep, tm_nnzh, &
+                     tm_nnzface, tm_nface, tm_memgpu, tm_memdev
+#endif
 
     implicit none
   
@@ -19,6 +23,9 @@ program gencanma
     integer :: allocerr,hnnzmax,ierr,istop,iter,maxit,n,nbds,status
     real(kind=8) :: bdsvio,eps,f,finish,ftarget,gpsupn,start
     type(pdata_type), target :: pdata
+    ! tempo de parede da chamada ao solver (medicao, docs/MEDICAO.md)
+    integer(kind=8) :: wc0,wc1,wrate
+    real(kind=8) :: wsolve
   
     ! LOCAL ARRAYS
     character(len=10) :: pname
@@ -87,7 +94,8 @@ program gencanma
     pdata%nbds = count( lind(1:n) ) + count( uind(1:n) ) - 2*count( lind(1:n) .and. uind(1:n) .and. lbnd(1:n) .eq. ubnd(1:n) )
 
     call cpu_time(start)
-      
+    call system_clock(wc0,wrate)
+
     if ( nbds .eq. 0 ) then
        write(*,*) 'The problem is unconstrained.'
        call genunc(evalf,evalg,evalh,truehp,hnnzmax,n,x,f,g,gpsupn,&
@@ -99,7 +107,9 @@ program gencanma
               ierr,istop,tabline=tabline,pdata=c_loc(pdata))
     end if
     
+    call system_clock(wc1)
     call cpu_time(finish)
+    wsolve = real(wc1 - wc0,8) / real(wrate,8)
 
     nbds = pdata%nbds
   
@@ -122,6 +132,7 @@ program gencanma
     write(*,*) '(COMPUTED BY CALLER) Number of gradient evaluations    = ',pdata%counters(2)
     write(*,*) '(COMPUTED BY CALLER) Number of Hessian  evaluations    = ',pdata%counters(3)
     write(*,*) '(COMPUTED BY CALLER) CPU time in seconds               = ',finish - start
+    write(*,*) '(COMPUTED BY CALLER) Wall-clock time in seconds        = ',wsolve
 
     ! *****************************************************************
     ! *****************************************************************
@@ -149,6 +160,17 @@ program gencanma
     write(20,9000) pname,istop,ierr,finish - start,n,f,gpsupn,iter,pdata%counters(1:3)
     close(20)
 
+#ifdef GENCAN_TIMING
+    ! uma linha com as metricas da medicao (docs/MEDICAO.md, secao 3); tempos em s.
+    ! Campos: pname n nbds istop ierr f gpsupn iter fcnt gcnt hcnt t_solve t_cpu
+    ! t_init t_prep t_cg it_cg ncg nprep nnzh nnzface_media mem_alloc mem_dev
+    open(21,file='medicao.txt')
+    write(21,9100) trim(pname),n,nbds,istop,ierr,f,gpsupn,iter,pdata%counters(1:3), &
+         wsolve,finish - start,tm_tinit,tm_tprep,tm_tcg,tm_itcg,tm_ncg,tm_nprep,tm_nnzh, &
+         merge(tm_nnzface / max(tm_nface,1_8), -1_8, tm_nface .gt. 0),tm_memgpu,tm_memdev
+    close(21)
+#endif
+
   
     deallocate(g,lind,lbnd,uind,ubnd,x,stat=allocerr)
     if ( allocerr .ne. 0 ) then
@@ -159,6 +181,9 @@ program gencanma
     stop
     
 9000 format(1X,A10,4X,I2,1X,I3,0P,F12.6,1X,I9,1X,1P,D24.16,1X,1P,D9.1,4(1X,I8))
+#ifdef GENCAN_TIMING
+9100 format(A,4(1X,I0),2(1X,ES24.16),4(1X,I0),5(1X,ES14.7),7(1X,I0))
+#endif
   
   contains
     

@@ -367,17 +367,26 @@ module modgencan
         call comphpre(n,s(1:n),y(1:n),sty,sts,lspgmin,lspgmax,sameface,inform,lssit)
       end if
 
+#ifdef GENCAN_TIMING
+      call tm_marca(lssit)
+#endif
       if ( truehp ) then
          call preparehv(n,n,frvar,lssit)
       end if
+#ifdef GENCAN_TIMING
+      call tm_acum_prep(lssit)
+#endif
 
-      if ( precond .and. inform .eq. 0 ) then 
+      if ( precond .and. inform .eq. 0 ) then
          call cgm (n,n,ifr(1:n),x(1:n),lind,lbnd,uind,ubnd,g(1:n),cgdel,cgeps,maxitcg,&
                precond,d(1:n),cgiter,iprintcg,ierr,cginfo,lssit)
       else
          call cgm (n,n,ifr(1:n),x(1:n),lind,lbnd,uind,ubnd,g(1:n),cgdel,cgeps,maxitcg,&
                .false.,d(1:n),cgiter,iprintcg,ierr,cginfo,lssit)
       end if
+#ifdef GENCAN_TIMING
+      call tm_acum_cg(cgiter)
+#endif
       normd1 = norm2( d(1:n) )
       if ( normd1 .gt. a1*gsupn ) then
          beta1 = ( a1 * gsupn ) / normd1
@@ -1029,17 +1038,26 @@ module modgencan
         call comphpre(n,s(1:n),y(1:n),sty,sts,lspgmin,lspgmax,.not. newface,inform,lssit)
      end if
 
-     if ( truehp ) then 
+#ifdef GENCAN_TIMING
+     call tm_marca(lssit)
+#endif
+     if ( truehp ) then
        call preparehv(n,nfr,frvar,lssit)
      end if
+#ifdef GENCAN_TIMING
+     call tm_acum_prep(lssit)
+#endif
 
-     if ( precond .and. inform .eq. 0 ) then 
+     if ( precond .and. inform .eq. 0 ) then
          call cgm (n,nfr,ifr(1:nfr),x(1:n),lind,lbnd,uind,ubnd,g(ifr(1:nfr)),cgdel,cgeps,maxitcg,&
              precond,d(1:n),cgiter,iprintcg,ierr,cginfo,lssit)
      else
          call cgm (n,nfr,ifr(1:nfr),x(1:n),lind,lbnd,uind,ubnd,g(ifr(1:nfr)),cgdel,cgeps,maxitcg,&
               .false.,d(1:n),cgiter,iprintcg,ierr,cginfo,lssit)
      end if
+#ifdef GENCAN_TIMING
+     call tm_acum_cg(cgiter)
+#endif
 
       normd1 = norm2( d(1:nfr) ) 
       if ( normd1 .gt. a1*gpsupn ) then

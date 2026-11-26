@@ -12,6 +12,11 @@ if(NOT GENCAN_GPU MATCHES "^(AUTO|ON|OFF)$")
   message(FATAL_ERROR "GENCAN_GPU deve ser AUTO, ON ou OFF (recebido: '${GENCAN_GPU}')")
 endif()
 
+# GENCAN_TIMING: liga os contadores de tempo da medicao (docs/MEDICAO.md) no
+# gencan/lssit e o arquivo medicao.txt no cutestma. Desligado, os fontes se
+# comportam como a referencia.
+option(GENCAN_TIMING "Contadores de tempo da medicao de desempenho" OFF)
+
 # Backend HIP: "amd" (ROCm) ou "nvidia" (CUDA). Normalmente vem do preset.
 set(HIP_PLATFORM "amd" CACHE STRING "Backend HIP: amd | nvidia")
 set_property(CACHE HIP_PLATFORM PROPERTY STRINGS amd nvidia)
@@ -31,8 +36,14 @@ set(CMAKE_Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gpu)
 # Mesmos fontes da referencia gencan-cg-standalone/. Pre-processados (-cpp) para
 # receber os blocos #ifdef GENCAN_GPU da fase 6; sem a macro, o codigo e o original.
 set(GENCAN_SRCS sources/lssit.f90 sources/cgm.f90 sources/gencan.f90)
-set_source_files_properties(${GENCAN_SRCS} PROPERTIES Fortran_PREPROCESS ON)
+set_source_files_properties(${GENCAN_SRCS} sources/cutestma.f90 PROPERTIES Fortran_PREPROCESS ON)
+if(GENCAN_TIMING)
+  set(TIMING_DEF GENCAN_TIMING)
+else()
+  set(TIMING_DEF "")
+endif()
 add_library(gencan_cpu STATIC ${GENCAN_SRCS})
+target_compile_definitions(gencan_cpu PRIVATE ${TIMING_DEF})
 set_target_properties(gencan_cpu PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpu)
 target_include_directories(gencan_cpu PUBLIC ${CMAKE_BINARY_DIR}/mod/cpu)
 
@@ -171,7 +182,7 @@ if(GPU_ENABLED)
   # da face na GPU (lssit_gpu.f90) e o CG na GPU (cgm_gpu.f90). Modulos em
   # mod/gencan_gpu (lssit.mod etc. tem o mesmo nome dos da CPU).
   add_library(gencan_gpu STATIC ${GENCAN_SRCS} sources/lssit_gpu.f90 sources/cgm_gpu.f90)
-  target_compile_definitions(gencan_gpu PRIVATE GENCAN_GPU)
+  target_compile_definitions(gencan_gpu PRIVATE GENCAN_GPU ${TIMING_DEF})
   set_target_properties(gencan_gpu PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gencan_gpu)
   target_include_directories(gencan_gpu PUBLIC ${CMAKE_BINARY_DIR}/mod/gencan_gpu)
   target_link_libraries(gencan_gpu PUBLIC hsgen kernels hipfort_backend)
@@ -239,12 +250,14 @@ if(CUTEST_ENABLED)
   add_executable(cutestma_cpu sources/cutestma.f90 ${DECODED_SRCS})
   target_include_directories(cutestma_cpu PRIVATE "${CUTEST_MOD_DIR}")
   target_link_libraries(cutestma_cpu PRIVATE gencan_cpu ${CUTEST_LIB})
+  target_compile_definitions(cutestma_cpu PRIVATE ${TIMING_DEF})
 
   if(GPU_ENABLED)
     # mesmo fonte do cutestma_cpu, linkado contra o Gencan GPU (D2(b))
     add_executable(cutestma_gpu sources/cutestma.f90 ${DECODED_SRCS})
     target_include_directories(cutestma_gpu PRIVATE "${CUTEST_MOD_DIR}")
     target_link_libraries(cutestma_gpu PRIVATE gencan_gpu ${CUTEST_LIB})
+    target_compile_definitions(cutestma_gpu PRIVATE ${TIMING_DEF})
   endif()
 endif()
 
@@ -253,6 +266,9 @@ if(GPU_ENABLED)
   message(STATUS "Gencan: GPU ligada (backend ${HIP_PLATFORM})")
 else()
   message(STATUS "Gencan: GPU desligada (GENCAN_GPU=${GENCAN_GPU}); so CPU")
+endif()
+if(GENCAN_TIMING)
+  message(STATUS "Gencan: contadores de medicao ligados (GENCAN_TIMING); cutestma escreve medicao.txt")
 endif()
 if(CUTEST_ENABLED)
   message(STATUS "Gencan: CUTEst ligado (problema ${PROBLEM})")
