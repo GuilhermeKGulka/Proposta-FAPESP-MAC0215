@@ -98,7 +98,10 @@ Todas em **tempo de parede** (`system_clock`, contador de 64 bits), por execuç�
 - **B — com caixa:** os 18 do `grandes_bound.txt` (`n ≥ 10000`).
 - **C — escalonados:** 4 a 6 problemas de dimensão variável, sem caixa e com caixa, em 3 ou 4 tamanhos, escolhidos para cobrir `nnz` de ~1e5 a ~1e7 ou mais. É a curva de speedup contra `nnz`.
   - Candidatos a conferir nos SIF: POWER, FMINSURF, CURLY20, JNLBRNGA, OBSTCLAE, TORSION1, DEGTRID.
-  - Exige passar parâmetros ao `sifdecoder` pelo CMake, por exemplo `-DPROBLEM_PARAMS="-param N=100000"`, e registrar o tamanho no nome da execução.
+  - **[FEITO 26/11]** Os parâmetros do SIF vão no próprio `PROBLEM`, para não ficarem presos no cache: `-DPROBLEM=POWER:N=100000`, `-DPROBLEM=OBSTCLAE:PX=300,PY=300`.
+    - O CMake grava uma cópia do SIF em `build/<preset>/sif/` com o parâmetro fixado, aceitando valores fora da lista do SIF, e decodifica essa cópia.
+    - O `-force` do `sifdecoder` não pôde ser usado: ele engole o argumento seguinte, e o arquivo de arquitetura da instalação (`sys/pc64.lnx.gfa`) define `HEAD="HEAD"`, que nesta máquina é um cliente HTTP do Perl.
+    - Testado no AMD: POWER `N=100000` → n = 100000, OBSTCLAE `PX=PY=300` → 90000, TORSION1 `Q=150` → 90000, ROSENBR sem parâmetro inalterado.
   - Os tamanhos máximos dependem da memória (GPU de 16 GB) e do tempo. Primeiro faz-se uma rodada única de reconhecimento, depois as repetições.
 
 ## 7. Saída e análise

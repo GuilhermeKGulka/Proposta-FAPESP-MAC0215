@@ -216,10 +216,52 @@ endforeach()
 
 if(CUTEST_ENABLED)
   # Problema a compilar (nome do .SIF em MASTSIF). Trocar -DPROBLEM re-decodifica.
-  set(PROBLEM "ROSENBR" CACHE STRING "Problema CUTEst")
-  set(SIF_FILE "$ENV{MASTSIF}/${PROBLEM}.SIF")
+  # Parametros do SIF (tamanho) vao no proprio PROBLEM, para nao ficarem presos no
+  # cache: -DPROBLEM=POWER:N=100000 ou -DPROBLEM=OBSTCLAE:PX=300,PY=300.
+  set(PROBLEM "ROSENBR" CACHE STRING "Problema CUTEst [:PARAM=valor,...]")
+  set(_pparams "")
+  if(PROBLEM MATCHES "^([^:]+):(.+)$")
+    set(PROBLEM_NAME "${CMAKE_MATCH_1}")
+    string(REPLACE "," ";" _pparams "${CMAKE_MATCH_2}")
+  else()
+    set(PROBLEM_NAME "${PROBLEM}")
+  endif()
+  set(SIF_FILE "$ENV{MASTSIF}/${PROBLEM_NAME}.SIF")
   if(NOT EXISTS "${SIF_FILE}")
     message(FATAL_ERROR "Arquivo SIF nao encontrado: ${SIF_FILE}")
+  endif()
+
+  # Com parametros: copia do SIF com o parametro fixado, como faria
+  # "sifdecoder -force -param": comenta as definicoes ativas do parametro e ativa
+  # a primeira com o valor pedido (aceita valores fora da lista do SIF). O
+  # -force do sifdecoder nao funciona aqui: ele engole o argumento seguinte e
+  # chama $HEAD, que o sys/pc64.lnx.gfa define como "HEAD" (cliente HTTP do perl).
+  set(SIF_DECODE_FILE "${SIF_FILE}")
+  if(_pparams)
+    file(READ "${SIF_FILE}" _sif)
+    foreach(_kv IN LISTS _pparams)
+      if(NOT _kv MATCHES "^([A-Za-z0-9_]+)=([^=]+)$")
+        message(FATAL_ERROR "Parametro do SIF invalido em PROBLEM=${PROBLEM}: '${_kv}' (use NOME=valor)")
+      endif()
+      set(_nm "${CMAKE_MATCH_1}")
+      set(_val "${CMAKE_MATCH_2}")
+      # comenta as definicoes ativas (linha comecando com espaco) desse parametro
+      string(REGEX REPLACE "\n ([IR]E +${_nm} +[^\n]*\\$-PARAMETER)" "\n*\\1" _sif "${_sif}")
+      # a primeira definicao (agora comentada) vira a ativa com o valor pedido
+      string(REGEX MATCH "\n\\*([IR]E) +${_nm} +[^\n]*\\$-PARAMETER[^\n]*" _first "${_sif}")
+      if(NOT _first)
+        message(FATAL_ERROR "Parametro ${_nm} nao encontrado em ${SIF_FILE}")
+      endif()
+      set(_type "${CMAKE_MATCH_1}")
+      string(FIND "${_sif}" "${_first}" _pos)
+      string(LENGTH "${_first}" _len)
+      math(EXPR _fim "${_pos} + ${_len}")
+      string(SUBSTRING "${_sif}" 0 ${_pos} _antes)
+      string(SUBSTRING "${_sif}" ${_fim} -1 _depois)
+      set(_sif "${_antes}\n ${_type} ${_nm}                   ${_val}            \$-PARAMETER (PROBLEM=${PROBLEM})${_depois}")
+    endforeach()
+    set(SIF_DECODE_FILE "${CMAKE_BINARY_DIR}/sif/${PROBLEM_NAME}.SIF")
+    file(WRITE "${SIF_DECODE_FILE}" "${_sif}")
   endif()
 
   find_library(CUTEST_LIB NAMES cutest REQUIRED
@@ -232,7 +274,7 @@ if(CUTEST_ENABLED)
     file(REMOVE "${CMAKE_BINARY_DIR}/ELFUN.f" "${CMAKE_BINARY_DIR}/GROUP.f" "${CMAKE_BINARY_DIR}/RANGE.f"
                 "${CMAKE_BINARY_DIR}/EXTER.f" "${CMAKE_BINARY_DIR}/OUTSDIF.d" "${CMAKE_BINARY_DIR}/AUTOMAT.d")
     message(STATUS "sifdecoder ${PROBLEM}")
-    execute_process(COMMAND "$ENV{SIFDECODE}/bin/sifdecoder" "${SIF_FILE}"
+    execute_process(COMMAND "$ENV{SIFDECODE}/bin/sifdecoder" "${SIF_DECODE_FILE}"
       WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
       RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err)
     if(NOT _rc EQUAL 0 OR NOT EXISTS "${CMAKE_BINARY_DIR}/ELFUN.f")
