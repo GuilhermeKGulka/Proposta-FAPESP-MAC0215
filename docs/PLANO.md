@@ -309,6 +309,8 @@ Próximos passos da fase 6:
 
 ### 7.2 Medição justa de desempenho
 
+**Plano detalhado: `docs/MEDICAO.md`** (26/11/2026, aguardando aprovação). Decisões: instrumentação sob a macro `GENCAN_TIMING`; tempo de parede no `cutestma`; conjuntos A (sem caixa, `nnz ≥ 1e5`), B (com caixa) e C (escalonados); NVIDIA primeiro. Os itens abaixo são as notas originais.
+
 5. Medir com **tempo de parede** (`system_clock`) em `cutestma_cpu` e `cutestma_gpu`.
    - **`cpu_time` não serve para a GPU:** no NVIDIA, a espera ativa do runtime do CUDA entra no `cpu_time` (BQPGAUSS: 5,6 s na GPU contra 0,57 s na CPU). Usar tempo de parede nos dois modos.
    - **Limite de tempo por execução:** o `run-cutest-gpu.sh` usa `ulimit -St 600`, que é tempo de CPU. Nos benchmarks de desempenho ele deve ser retirado ou bem maior, porque a vantagem da GPU cresce justamente nos problemas que demoram (observação do usuário, 22/11/2026). A medição (c) da fase 6 ainda rodou com 600 s.
@@ -456,7 +458,9 @@ A fase 6 (refatoração para código único) não está no cronograma da propost
 
 Critérios de validação (§6.3 da proposta):
 1. `f`, gradiente e multiplicadores de Lagrange iguais aos da CPU dentro de 1e-6 (ou do critério da literatura do problema).
+   - **Ajuste (26/11/2026, decidido com o usuário; comunicar ao orientador):** a validação usa **1e-8**, a mesma tolerância de parada do Gencan (`eps = 1e-8`). Critério detalhado em `docs/MEDICAO.md` §2.1.
 2. Número de iterações externas idêntico entre CPU e GPU.
 3. Speedup > 1 para problemas com pelo menos 1e5 variáveis.
+   - **Ajuste (26/11/2026, decidido com o usuário; comunicar ao orientador):** o desempenho é comparado pelo **`nnz` da Hessiana**, não pelo `n`, porque o speedup acompanha os não nulos. O limiar sai da medição do mês 5 (`docs/MEDICAO.md`).
 
 Métricas exigidas (§6.1): tempo total até a convergência; tempo médio por iteração do CG, incluindo transferências; speedup `T_CPU/T_GPU`; memória da GPU (pico e média). Cada experimento é repetido, e reportam-se média e desvio padrão. Os problemas vão de 1e3 a 1e6 variáveis. Hardware: Ryzen 9 7900 + RX 9070 XT, e Ryzen 7 9700X + RTX 5070 Ti.
