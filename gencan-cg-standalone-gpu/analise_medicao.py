@@ -12,7 +12,9 @@ Gera, ao lado do CSV:
   <maquina>_decomp.png       decomposicao de t_solve nos maiores problemas
   <maquina>_escala_C.png     conjunto C: speedup contra nnz por problema
 
-A repeticao 0 (aquecimento) e descartada. O eixo de desempenho e o nnz da
+Usa uma execucao por (problema, modo): a primeira repeticao (rep 1) ou, se ela
+nao existe, o rep 0 (aquecimento dos dados coletados antes de 26/11/2026, que
+ficou dentro da variacao das repeticoes). O eixo de desempenho e o nnz da
 Hessiana cheia (diagonal + duas metades), nao o n (ajuste de 26/11/2026).
 Validacao (tolerancia 1e-8): istop = 0 nos dois modos, |f_gpu - f_cpu| <=
 1e-8 max(1, |f_cpu|), gpsupn <= 1e-8 nos dois, mesmo iter.
@@ -70,7 +72,7 @@ def resume(df):
             continue
         for modo in ("cpu", "gpu"):
             gm = g[g["modo"] == modo]
-            reps = gm[gm["rep"] > 0]
+            reps = gm[gm["rep"] == 1] if (gm["rep"] == 1).any() else gm[gm["rep"] == 0]
             ok = reps[reps["status"] == "ok"]
             r[f"{modo}_status"] = ",".join(sorted(set(gm["status"])))
             r[f"{modo}_timeout"] = bool((gm["status"] == "timeout").any())
@@ -132,6 +134,8 @@ def fmt(v, d=3):
 def fmt_md(m, s, d=3):
     if np.isnan(m):
         return "-"
+    if not s or np.isnan(s):
+        return f"{m:.{d}f}"
     return f"{m:.{d}f} ± {s:.{d}f}"
 
 
@@ -139,8 +143,8 @@ def tabela_md(res, maq, amb):
     out = [f"# Medição justa CPU × GPU — {maq}", ""]
     if amb:
         out += ["```", amb.strip(), "```", ""]
-    out += ["Tempos em segundos (tempo de parede), média ± desvio padrão das repetições "
-            "(o aquecimento é descartado). `nnz` = não nulos da Hessiana cheia. "
+    out += ["Tempos em segundos (tempo de parede), uma execução por modo (a primeira "
+            "repetição; sem aquecimento, ver MEDICAO §5). `nnz` = não nulos da Hessiana cheia. "
             "Speedup = `t_solve` CPU / GPU; \"sem init\" desconta a criação do contexto da GPU. "
             "Validação com tolerância 1e-8.", ""]
     for conj in ("A", "B", "C"):

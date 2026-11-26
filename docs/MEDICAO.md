@@ -84,7 +84,11 @@ Todas em **tempo de parede** (`system_clock`, contador de 64 bits), por execuç�
 
 - **Builds:** `gfortran -O3` igual nos dois modos (o preset da máquina). CPU de referência com **um núcleo**, como o Gencan original; a comparação contra CPU multinúcleo fica fora do escopo e é declarada no relatório.
 - **Máquina:** sem outras cargas e, se possível, com o governador de frequência em `performance`. Registrar CPU, GPU, versões do driver/ROCm/CUDA, gfortran e `hipcc`.
-- **Repetições:** uma execução de aquecimento descartada, depois **5 repetições** (3 quando uma execução passa de ~5 min), com média e desvio padrão de cada métrica.
+- **Repetições:** **uma execução por modo, sem aquecimento** (mudança de 26/11/2026). O plano original era um aquecimento descartado e 5 repetições (3 acima de ~5 min). Isso valeu para o conjunto B e para os 5 primeiros problemas do C, e os dados mostraram que repetir não acrescenta nada:
+  - cada execução é um processo novo, sem cache para aquecer, e o `rep 0` ficou dentro da variação das repetições (WALL50 CPU: 485,3 s contra 485,9–487,1 s; ODNAMUR GPU: 90,4 s contra 90,0–91,2 s);
+  - o desvio padrão entre repetições ficou abaixo de 3%.
+
+  A análise (`analise_medicao.py`) usa a primeira repetição (`rep 1`), ou o `rep 0` quando ela não existe. O CSV bruto guarda todas as execuções.
 - **Limites:** sem `ulimit` de tempo de CPU. Como segurança, um limite de 1 h de tempo de parede por execução.
   - Toda execução que estoura o limite é registrada como "não terminou", com problema, tamanho, modo e o tempo decorrido.
   - Essas execuções entram numa **lista à parte no relatório**, porque são justamente as que mais interessam à GPU (pedido do usuário, 26/11/2026). Se só um dos modos estourar, o speedup é reportado como limite inferior (`> 3600 s / T_GPU`).
@@ -135,6 +139,6 @@ Enquanto a máquina AMD estiver ocupada, os passos 1–3 são feitos aqui só co
 ## 9. Riscos
 
 - **Memória nos maiores problemas** (YATP*, tamanhos grandes do C): COO, CSR com espelho, `pos1/pos2` e os valores enviados podem passar de 16 GB. Conferir antes, pelo `nnz`, e excluir ou reduzir o tamanho.
-- **Tempo:** com 5 repetições, os problemas lentos na CPU (ODNAMUR: 450 s; WALL50: 490 s) custam ~1 h cada só no lado CPU. Por isso o "3 repetições quando passa de ~5 min".
+- **Tempo:** com 5 repetições, os problemas lentos na CPU (ODNAMUR: 450 s; WALL50: 490 s) custavam ~1 h cada só no lado CPU, e o CURLY20:N=250000 estourou 1 h na CPU já no aquecimento. Por isso passamos a uma execução por modo (§5).
 - **Variação de tempo** entre repetições (frequência, temperatura): o desvio padrão mostra o tamanho do problema. Se for grande, aumentar as repetições ou fixar o clock.
 - **Problemas que não convergem** em um dos modos: reportar à parte, como o WALL50.

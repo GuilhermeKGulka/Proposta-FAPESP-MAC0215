@@ -6,11 +6,12 @@
 #
 # Cada linha da lista e um problema, opcionalmente com parametros do SIF
 # (POWER:N=1000, OBSTCLAE:PX=141,PY=141). Para cada problema: compila uma vez
-# com o preset <PRESET>-medicao (macro GENCAN_TIMING), roda um aquecimento
-# (rep 0, descartado na analise) e depois as repeticoes, intercalando CPU e GPU.
-#   - REPS repeticoes (padrao 5); REPS_LONGO (3) se o aquecimento passou de LONGO s (300)
+# com o preset <PRESET>-medicao (macro GENCAN_TIMING) e roda REPS repeticoes
+# (padrao 1), intercalando CPU e GPU. Sem aquecimento: cada execucao e um
+# processo novo e, nas medicoes de 26/11/2026, o rep 0 ficou dentro da variacao
+# das demais repeticoes (desvio < 3%).
 #   - limite de LIMITE s (3600) de tempo de parede por execucao: status "timeout";
-#     se o aquecimento de um modo estoura, esse modo nao e repetido
+#     se um modo estoura ou falha, nao e repetido
 #   - sem ulimit de tempo de CPU
 # Saida: resultados/medicao/<MAQUINA>.csv (uma linha por execucao). O problema so
 # entra no CSV quando todas as suas execucoes terminam; os ja feitos ficam em
@@ -21,9 +22,7 @@ LISTA=${1:?uso: ./run-medicao.sh lista.txt}
 PRESET=${PRESET:-amd}
 MAQUINA=${MAQUINA:-$PRESET}
 CONJ=${CONJ:-?}
-REPS=${REPS:-5}
-REPS_LONGO=${REPS_LONGO:-3}
-LONGO=${LONGO:-300}
+REPS=${REPS:-1}
 LIMITE=${LIMITE:-3600}
 P=${PRESET}-medicao
 B=build/$P
@@ -49,7 +48,7 @@ if [ ! -f "$AMB" ]; then
     echo "gfortran: $(gfortran --version | head -1)"
     echo "hipcc: $(hipcc --version 2>/dev/null | head -3 | tr '\n' ' ')"
     (rocm-smi --showproductname 2>/dev/null | grep -i "card series") || nvidia-smi -L 2>/dev/null
-    echo "preset: $P, REPS=$REPS, REPS_LONGO=$REPS_LONGO (aquecimento > ${LONGO}s), LIMITE=${LIMITE}s"
+    echo "preset: $P, REPS=$REPS (sem aquecimento), LIMITE=${LIMITE}s"
   } > "$AMB"
 fi
 
@@ -89,17 +88,12 @@ for prob in $(grep -v '^#' "$LISTA"); do
     echo "$MAQUINA,$CONJ,$ROTCSV,-,-,falhou_compilar,," >> "$TMPCSV"
   else
     declare -A ativo=([cpu]=1 [gpu]=1)
-    tmax=0
-    for modo in cpu gpu; do                       # aquecimento
-      roda $modo 0
-      [ "$ULTST" = ok ] || ativo[$modo]=0
-      (( $(echo "$ULT > $tmax" | bc -l) )) && tmax=$ULT
-    done
-    R=$REPS
-    (( $(echo "$tmax > $LONGO" | bc -l) )) && R=$REPS_LONGO
-    for ((r = 1; r <= R; r++)); do
+    for ((r = 1; r <= REPS; r++)); do
       for modo in cpu gpu; do
-        [ "${ativo[$modo]}" = 1 ] && roda $modo $r
+        if [ "${ativo[$modo]}" = 1 ]; then
+          roda $modo $r
+          [ "$ULTST" = ok ] || ativo[$modo]=0
+        fi
       done
     done
   fi
