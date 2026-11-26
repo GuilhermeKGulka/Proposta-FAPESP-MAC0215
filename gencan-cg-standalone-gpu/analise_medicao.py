@@ -11,6 +11,12 @@ Gera, ao lado do CSV:
   <maquina>_tcg_nnz.png      tempo medio por iteracao do CG contra nnz (CPU e GPU)
   <maquina>_decomp.png       decomposicao de t_solve nos maiores problemas
   <maquina>_escala_C.png     conjunto C: speedup contra nnz por problema
+  analogos aos graficos do CUTEst-Newton-CG-test (analyze_newton_cg.py):
+  <maquina>_validacao.png       iter e it_cg, CPU x GPU
+  <maquina>_escalabilidade.png  speedup total e so do CG contra nnz
+  <maquina>_amdahl.png          speedup do CG x speedup total (fracao no CG)
+  <maquina>_precisao.png        gpsupn CPU x GPU e diferenca relativa em f
+  <maquina>_overhead.png        t_init e preparehv em % do t_solve da GPU
 
 Usa uma execucao por (problema, modo): a primeira repeticao (rep 1) ou, se ela
 nao existe, o rep 0 (aquecimento dos dados coletados antes de 26/11/2026, que
@@ -96,9 +102,13 @@ def resume(df):
         r["speedup"] = tc / tg if tg and not np.isnan(tg) else np.nan
         ti = r.get("gpu_t_init", 0.0) or 0.0
         r["speedup_sem_init"] = tc / (tg - ti) if tg and not np.isnan(tg) else np.nan
+        r["speedup_cg"] = (r.get("cpu_t_cg", np.nan) / r["gpu_t_cg"]
+                           if r.get("gpu_t_cg") else np.nan)
         if r.get("cpu_timeout") and not np.isnan(tg):
             r["speedup"] = np.nan
+            r["speedup_sem_init"] = np.nan
             r["speedup_min"] = LIMITE / tg          # limite inferior
+            r["speedup_sem_init_min"] = LIMITE / (tg - ti)
         # tempo por iteracao do CG
         for modo in ("cpu", "gpu"):
             it = r.get(f"{modo}_it_cg", np.nan)
@@ -206,6 +216,216 @@ def tabela_md(res, maq, amb):
     return "\n".join(out)
 
 
+def seta_limite(ax, res, col):
+    """CPU estourou o limite: o speedup e so um limite inferior (marcador + seta)."""
+    if col not in res:
+        return
+    for _, x in res[res[col].notna()].iterrows():
+        conj = x["conjunto"]
+        ax.scatter([x["nnz"]], [x[col]], s=42, marker=MARCA[conj], facecolors="white",
+                   edgecolors=COR[conj], linewidths=1.5, zorder=4)
+        ax.annotate("", xy=(x["nnz"], x[col] * 1.8), xytext=(x["nnz"], x[col] * 1.08),
+                    arrowprops=dict(arrowstyle="->", color=COR[conj], lw=1.5), zorder=4)
+        ax.annotate(f"> {x[col]:.1f}\n{x['problema']}\n(CPU > 1 h)", (x["nnz"], x[col]),
+                    xytext=(8, -4), textcoords="offset points", fontsize=7, color=TXT,
+                    va="top")
+
+
+def rotula(ax, r, xcol, ycol, nomes):
+    for _, x in r[r["problema"].isin(nomes)].iterrows():
+        ax.annotate(x["problema"], (x[xcol], x[ycol]), xytext=(6, -2),
+                    textcoords="offset points", fontsize=7, color=TXT)
+
+
+def dispersao_conj(ax, r, xcol, ycol, legenda=True):
+    for conj in ("A", "B", "C"):
+        g = r[r["conjunto"] == conj]
+        if g.empty:
+            continue
+        ax.scatter(g[xcol], g[ycol], s=42, marker=MARCA[conj], color=COR[conj],
+                   edgecolors="white", linewidths=1.0, zorder=3,
+                   label=NOME_CONJ[conj] if legenda else None)
+
+
+def grafico_validacao(res, arq):
+    """Analogo ao plot1 do CUTEst-Newton-CG-test: a GPU segue a mesma trajetoria?"""
+    r = res[res["cpu_iter"].notna() & res["gpu_iter"].notna()].copy()
+    if r.empty:
+        return
+    fig, axs = plt.subplots(1, 2, figsize=(11, 4.6))
+    for ax, col, tit, lg in ((axs[0], "iter", "iterações do Gencan", False),
+                             (axs[1], "it_cg", "iterações de CG (total)", True)):
+        dispersao_conj(ax, r, f"cpu_{col}", f"gpu_{col}")
+        v = r[[f"cpu_{col}", f"gpu_{col}"]].values
+        lo, hi = max(0.8, np.nanmin(v) / 1.5), np.nanmax(v) * 1.5
+        ax.plot([lo, hi], [lo, hi], color=TXT2, linestyle="--", linewidth=1, zorder=2,
+                label="y = x")
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.set_xlim(lo, hi)
+        ax.set_ylim(lo, hi)
+        ax.set_aspect("equal")
+        ax.set_xlabel("CPU", color=TXT)
+        ax.set_ylabel("GPU", color=TXT)
+        ax.set_title(tit, color=TXT, fontsize=10)
+        # rotula so quem saiu da diagonal (diferenca > 2%)
+        fora = r[(r[f"cpu_{col}"] - r[f"gpu_{col}"]).abs() > 0.02 * r[f"cpu_{col}"]]
+        rotula(ax, r, f"cpu_{col}", f"gpu_{col}", set(fora["problema"]))
+        estilo(ax)
+        if lg:
+            ax.legend(frameon=False, fontsize=8, loc="upper left")
+    fig.suptitle("Validação: a GPU segue a trajetória da CPU (rótulo = fora da diagonal)",
+                 color=TXT, fontsize=11)
+    fig.tight_layout()
+    fig.savefig(arq, dpi=150)
+    plt.close(fig)
+
+
+def grafico_escalabilidade(res, arq):
+    """Analogo ao plot2: speedup total e speedup so do CG contra o nnz."""
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    for col, nome, mk, cor in (("speedup", "total (t_solve)", "o", COR_MODO["cpu"]),
+                               ("speedup_cg", "só o CG (t_cg)", "^", COR_MODO["gpu"])):
+        r = res[res[col].notna()]
+        ax.scatter(r["nnz"], r[col], s=42, marker=mk, color=cor, edgecolors="white",
+                   linewidths=1.0, label=f"speedup {nome}", zorder=3)
+    for _, x in res[res["speedup_min"].notna()].iterrows() if "speedup_min" in res else []:
+        ax.scatter([x["nnz"]], [x["speedup_min"]], s=42, marker="o", facecolors="white",
+                   edgecolors=COR_MODO["cpu"], linewidths=1.5, zorder=4)
+        ax.annotate("", xy=(x["nnz"], x["speedup_min"] * 1.8),
+                    xytext=(x["nnz"], x["speedup_min"] * 1.08),
+                    arrowprops=dict(arrowstyle="->", color=COR_MODO["cpu"], lw=1.5))
+        ax.annotate(f"> {x['speedup_min']:.1f} {x['problema']} (CPU > 1 h)",
+                    (x["nnz"], x["speedup_min"]), xytext=(8, -4), textcoords="offset points",
+                    fontsize=7, color=TXT, va="top")
+    ax.axhline(1.0, color=TXT2, linewidth=1, linestyle="--", zorder=2)
+    ax.axvline(1e5, color=TXT2, linewidth=1, linestyle=":", zorder=2)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.annotate("nnz = 1e5", (1e5, ax.get_ylim()[0]), xytext=(4, 6), textcoords="offset points",
+                fontsize=8, color=TXT2)
+    ax.set_xlabel("nnz da Hessiana", color=TXT)
+    ax.set_ylabel("speedup  CPU / GPU", color=TXT)
+    ax.set_title("Escalabilidade: ganho da GPU contra o nnz da Hessiana", color=TXT, fontsize=11)
+    ax.legend(frameon=False, fontsize=9, loc="lower right")
+    estilo(ax)
+    fig.tight_layout()
+    fig.savefig(arq, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+
+
+def grafico_amdahl(res, arq):
+    """Analogo ao plot3: o que nao e CG (CUTEst, comphpre, busca linear) limita o ganho."""
+    r = res[res["speedup"].notna() & res["speedup_cg"].notna()].copy()
+    if r.empty:
+        return
+    r["frac_cg"] = r["cpu_t_cg"] / r["cpu_t_solve"]
+    fig, ax = plt.subplots(figsize=(7.5, 5.6))
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list("azul", ["#cfe3fa", "#0b3d78"])
+    sc = ax.scatter(r["speedup_cg"], r["speedup"], c=r["frac_cg"], cmap=cmap, vmin=0, vmax=1,
+                    s=50, edgecolors=TXT2, linewidths=0.6, zorder=3)
+    v = r[["speedup_cg", "speedup"]].values
+    lo, hi = np.nanmin(v) / 2, np.nanmax(v) * 6       # folga a direita para os rotulos
+    ax.plot([lo, hi], [lo, hi], color=TXT2, linestyle="--", linewidth=1, zorder=2,
+            label="y = x (todo o tempo no CG)")
+    ax.axhline(1, color=GRADE, linewidth=1, zorder=1)
+    ax.axvline(1, color=GRADE, linewidth=1, zorder=1)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
+    ax.set_xlabel("speedup só do CG", color=TXT)
+    ax.set_ylabel("speedup total (t_solve)", color=TXT)
+    ax.set_title("Lei de Amdahl: a parte serial limita o ganho total", color=TXT, fontsize=11)
+    destaque = r[r["speedup_cg"] >= 5]
+    rotula(ax, r, "speedup_cg", "speedup", set(destaque["problema"]))
+    cb = fig.colorbar(sc, ax=ax)
+    cb.set_label("fração do t_solve da CPU gasta no CG", color=TXT)
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    estilo(ax)
+    fig.tight_layout()
+    fig.savefig(arq, dpi=150)
+    plt.close(fig)
+
+
+def grafico_precisao(res, arq):
+    """Analogo ao plot4: gpsupn final CPU x GPU e diferenca relativa em f."""
+    r = res[(res["cpu_istop"] == 0) & (res["gpu_istop"] == 0)].copy()
+    if r.empty:
+        return
+    piso = 1e-18                      # zeros exatos vao para o piso (escala log)
+    fig, axs = plt.subplots(1, 2, figsize=(11, 4.6))
+    ax = axs[0]
+    r["gc"] = r["cpu_gpsupn"].clip(lower=piso)
+    r["gg"] = r["gpu_gpsupn"].clip(lower=piso)
+    dispersao_conj(ax, r, "gc", "gg")
+    ax.plot([piso, 1e-6], [piso, 1e-6], color=TXT2, linestyle="--", linewidth=1, zorder=2,
+            label="y = x")
+    ax.axhline(TOL, color=COR_DEC[3], linestyle=":", linewidth=1.2, label="tolerância 1e-8")
+    ax.axvline(TOL, color=COR_DEC[3], linestyle=":", linewidth=1.2)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(piso / 3, 1e-6)
+    ax.set_ylim(piso / 3, 1e-6)
+    ax.set_aspect("equal")
+    ax.set_xlabel("gpsupn final, CPU", color=TXT)
+    ax.set_ylabel("gpsupn final, GPU", color=TXT)
+    ax.set_title("norma do gradiente projetado", color=TXT, fontsize=10)
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    estilo(ax)
+
+    ax = axs[1]
+    rel = (r["gpu_f"] - r["cpu_f"]).abs() / np.maximum(1.0, r["cpu_f"].abs())
+    zeros = int((rel == 0).sum())
+    lv = np.log10(rel[rel > 0])
+    if len(lv):
+        ax.hist(lv, bins=np.arange(np.floor(lv.min()), max(-7, np.ceil(lv.max())) + 0.5, 0.5),
+                color=COR_MODO["cpu"], edgecolor="white", linewidth=1.5, zorder=3)
+    ax.axvline(np.log10(TOL), color=COR_DEC[3], linestyle=":", linewidth=1.2,
+               label="tolerância 1e-8")
+    for i, (p, v) in enumerate(zip(r.loc[rel > TOL, "problema"], rel[rel > TOL])):
+        ax.annotate(p, (np.log10(v), 1), xytext=(0, 6 + 10 * i), textcoords="offset points",
+                    fontsize=7, color=TXT, ha="center")
+    ax.set_xlabel("log10 |f_gpu − f_cpu| / max(1, |f_cpu|)", color=TXT)
+    ax.set_ylabel("problemas", color=TXT)
+    ax.set_title(f"diferença no f final ({zeros} problema(s) com f idêntico, fora do gráfico)",
+                 color=TXT, fontsize=10)
+    ax.yaxis.get_major_locator().set_params(integer=True)
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    estilo(ax)
+    fig.suptitle(f"Validação: precisão preservada ({len(r)} problemas que convergiram nos dois modos)",
+                 color=TXT, fontsize=11)
+    fig.tight_layout()
+    fig.savefig(arq, dpi=150)
+    plt.close(fig)
+
+
+def grafico_overhead(res, arq):
+    """Analogo ao plot5: custo de preparar a GPU, em % do t_solve da GPU, contra o nnz."""
+    r = res[res["gpu_t_solve"].notna()].copy()
+    if r.empty:
+        return
+    r["p_init"] = 100 * r["gpu_t_init"] / r["gpu_t_solve"]
+    r["p_prep"] = 100 * (r["gpu_t_prep"] - r["gpu_t_init"]) / r["gpu_t_solve"]
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    for col, nome, mk, cor in (("p_init", "criação do contexto (t_init)", "o", COR_DEC[0]),
+                               ("p_prep", "preparehv: montagem e cópia da Hessiana da face",
+                                "s", COR_DEC[1])):
+        g = r[r[col] > 0]
+        ax.scatter(g["nnz"], g[col], s=42, marker=mk, color=cor, edgecolors="white",
+                   linewidths=1.0, label=nome, zorder=3)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("nnz da Hessiana", color=TXT)
+    ax.set_ylabel("% do t_solve da GPU", color=TXT)
+    ax.set_title("Overhead da GPU fora do CG", color=TXT, fontsize=11)
+    ax.legend(frameon=False, fontsize=9, loc="lower left")
+    estilo(ax)
+    fig.tight_layout()
+    fig.savefig(arq, dpi=150)
+    plt.close(fig)
+
+
 def grafico_speedup(res, arq):
     fig, axs = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
     for ax, col, tit in zip(axs, ("speedup", "speedup_sem_init"),
@@ -216,6 +436,7 @@ def grafico_speedup(res, arq):
                 continue
             ax.scatter(r["nnz"], r[col], s=42, marker=MARCA[conj], color=COR[conj],
                        edgecolors="white", linewidths=1.0, label=NOME_CONJ[conj], zorder=3)
+        seta_limite(ax, res, col + "_min")
         ax.axhline(1.0, color=TXT2, linewidth=1, linestyle="--", zorder=2)
         ax.set_xscale("log")
         ax.set_yscale("log")
@@ -227,7 +448,7 @@ def grafico_speedup(res, arq):
     fig.suptitle("Speedup da GPU contra o nnz da Hessiana (abaixo da linha tracejada, a CPU é mais rápida)",
                  color=TXT, fontsize=11)
     fig.tight_layout()
-    fig.savefig(arq, dpi=150)
+    fig.savefig(arq, dpi=150, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -251,7 +472,7 @@ def grafico_tcg(res, arq):
 
 
 def grafico_decomp(res, arq, k=12):
-    r = res[res["gpu_t_solve"].notna() & res["cpu_t_solve"].notna()].sort_values("nnz").tail(k)
+    r = res[res["gpu_t_solve"].notna()].sort_values("nnz").tail(k)
     if r.empty:
         return
     fig, axs = plt.subplots(1, 2, figsize=(12, 0.45 * len(r) + 1.8), sharey=True)
@@ -265,11 +486,14 @@ def grafico_decomp(res, arq, k=12):
         partes = [("criação do contexto", ti), ("preparehv", tp), ("CG", tc), ("resto", tr)]
         esq = np.zeros(len(r))
         tot = r[f"{modo}_t_solve"].values
+        sem = np.isnan(tot)                        # CPU estourou o limite: sem barra
         for (nome, v), cor in zip(partes, COR_DEC):
-            frac = np.where(tot > 0, v / tot, 0)
+            frac = np.where(sem, 0, np.nan_to_num(v) / np.where(sem, 1, tot))
             ax.barh(y, frac, left=esq, color=cor, edgecolor="white", linewidth=2, height=0.7,
                     label=nome)
             esq += frac
+        for yi in y[sem]:
+            ax.text(0.02, yi, "não terminou em 1 h", va="center", fontsize=8, color=TXT2)
         ax.set_xlim(0, 1)
         ax.set_title(f"{modo.upper()}: fração de t_solve", color=TXT, fontsize=10)
         estilo(ax)
@@ -329,6 +553,12 @@ def main():
     grafico_tcg(res, f"{base}_tcg_nnz.png")
     grafico_decomp(res, f"{base}_decomp.png")
     grafico_escala(res, f"{base}_escala_C.png")
+    # analogos aos do Generic-SpMV-API-Benchmarks/CUTEst-Newton-CG-test (analyze_newton_cg.py)
+    grafico_validacao(res, f"{base}_validacao.png")
+    grafico_escalabilidade(res, f"{base}_escalabilidade.png")
+    grafico_amdahl(res, f"{base}_amdahl.png")
+    grafico_precisao(res, f"{base}_precisao.png")
+    grafico_overhead(res, f"{base}_overhead.png")
     print(f"{len(res)} problemas; saida em {base}_*")
 
 
