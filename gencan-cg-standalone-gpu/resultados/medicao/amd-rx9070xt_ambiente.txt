@@ -1,0 +1,11 @@
+data: 2026-11-26T15:32:47-03:00
+commit: 3777bc7 
+cpu: AMD Ryzen 9 7900 12-Core Processor
+governador: performance
+memoria: 30 GB
+gfortran: GNU Fortran (GCC) 16.2.1 20260819 (Red Hat 16.2.1-2)
+hipcc: HIP version: 7.1.52802-9999 clang version 20.0.0.rocm Target: x86_64-redhat-linux-gnu 
+GPU[0]		: Card Series: 		AMD Radeon RX 9070 XT
+GPU[1]		: Card Series: 		AMD Ryzen 9 7900 12-Core Processor
+preset: amd-medicao, REPS=5, REPS_LONGO=3 (aquecimento > 300s), LIMITE=3600s
+# 26/11/2026 ~18:50: execucao interrompida; a partir daqui REPS=1 sem aquecimento

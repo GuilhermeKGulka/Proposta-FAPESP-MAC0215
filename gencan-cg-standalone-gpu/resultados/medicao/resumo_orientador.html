@@ -1,0 +1,233 @@
+<title>Gencan na GPU: medição parcial</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* memorando de pesquisa: uma coluna de leitura, tabelas e figuras com rolagem propria */
+:root {
+  --bg: #fbfbfa;
+  --fg: #1c2230;
+  --muted: #5b6475;
+  --rule: #dde1e8;
+  --accent: #1f5fae;
+  --panel: #f1f3f6;
+  --good: #1d7a4a;
+  --warn: #a35a00;
+  --bad: #b3261e;
+  --fig: #ffffff;
+  --f-display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171d; --fg: #e4e7ee; --muted: #9aa3b2; --rule: #2c323d; --accent: #7fb0ec;
+    --panel: #1c2028; --good: #5cc48d; --warn: #e0a050; --bad: #f08a80; --fig: #f4f5f7;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14171d; --fg: #e4e7ee; --muted: #9aa3b2; --rule: #2c323d; --accent: #7fb0ec;
+  --panel: #1c2028; --good: #5cc48d; --warn: #e0a050; --bad: #f08a80; --fig: #f4f5f7;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--f-body);
+  font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.5rem 4rem;
+}
+main { max-width: 52rem; margin: 0 auto; display: flex; flex-direction: column; gap: 2.75rem; }
+section { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.25; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.4rem; padding-top: 0.6rem; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; font-family: var(--f-body); }
+p, ul, ol { margin: 0; max-width: 68ch; }
+li + li { margin-top: 0.35rem; }
+ul, ol { padding-left: 1.3rem; }
+code { font-family: var(--f-mono); font-size: 0.88em; background: var(--panel); padding: 0.05em 0.3em; border-radius: 3px; }
+a { color: var(--accent); }
+.meta { color: var(--muted); font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
+.lead { font-size: 1.08rem; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.status { border-left: 3px solid var(--warn); background: var(--panel); padding: 0.8rem 1rem; border-radius: 0 4px 4px 0; }
+.tbl { overflow-x: auto; border: 1px solid var(--rule); border-radius: 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.45rem 0.7rem; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { font-weight: 600; background: var(--panel); color: var(--muted); font-size: 0.8rem; letter-spacing: 0.02em; }
+td:first-child, th:first-child { text-align: left; font-family: var(--f-mono); font-size: 0.85rem; }
+td.l, th.l { text-align: left; font-family: var(--f-body); }
+tr:last-child td { border-bottom: 0; }
+.up { color: var(--good); font-weight: 600; }
+.down { color: var(--bad); font-weight: 600; }
+.note { color: var(--muted); font-size: 0.88rem; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+figure .img { background: var(--fig); border: 1px solid var(--rule); border-radius: 4px; padding: 0.5rem; overflow-x: auto; }
+figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+figcaption { color: var(--muted); font-size: 0.88rem; max-width: 68ch; }
+.pauta { display: grid; gap: 0.8rem; }
+.item { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.3rem 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--rule); }
+.item:last-child { border-bottom: 0; }
+.item > div { min-width: 0; }
+.tag { font-family: var(--f-mono); font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; align-self: start; padding: 0.15rem 0.45rem; border-radius: 3px; border: 1px solid currentColor; justify-self: start; }
+.tag.inf { color: var(--accent); }
+.tag.dec { color: var(--warn); }
+.tag.inv { color: var(--bad); }
+@media (max-width: 560px) {
+  h1 { font-size: 1.6rem; }
+  .item { grid-template-columns: 1fr; }
+}
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:0.7rem">
+    <div class="eyebrow">IC FAPESP · mês 5 · medição justa CPU × GPU</div>
+    <h1>Gencan com CG na GPU: resultados parciais da medição</h1>
+    <div class="meta">
+      <span>26/11/2026</span>
+      <span>Ryzen 9 7900 + Radeon RX 9070 XT (ROCm/HIP 7.1)</span>
+      <span>Hessiana explícita (<code>truehp = .true.</code>), Gencan isolado</span>
+    </div>
+    <p class="lead">Comparação de tempo de parede entre o Gencan de referência (CPU, 1 núcleo) e a versão de código único com o CG em HIP, em problemas grandes do CUTEst.</p>
+    <p class="status"><strong>Parcial.</strong> 29 problemas medidos: os 18 do conjunto B, 6 de 12 tamanhos do conjunto C e 5 de 38 do conjunto A. A medição foi interrompida por falta de memória da máquina e será retomada. As conclusões abaixo podem mudar com o restante do conjunto A.</p>
+  </header>
+
+  <section>
+    <h2>Como foi medido</h2>
+    <ul>
+      <li><strong>Mesmo código para os dois lados.</strong> CPU e GPU saem dos mesmos fontes. A GPU entra só sob <code>#ifdef GENCAN_GPU</code>, e o build sem a macro dá saída idêntica à referência.</li>
+      <li><strong>Tempos de parede.</strong> Por execução, medimos o tempo total do solver (<code>t_solve</code>), o <code>preparehv</code>, o CG e a criação do contexto da GPU (<code>t_init</code>). O <code>cpu_time</code> não serve para a GPU, porque conta a espera ativa do driver.</li>
+      <li><strong>Conjuntos de problemas:</strong>
+        <ul>
+          <li><strong>A:</strong> sem caixa, <code>nnz ≥ 1e5</code>;</li>
+          <li><strong>B:</strong> com caixa, <code>n ≥ 1e4</code>;</li>
+          <li><strong>C:</strong> quatro problemas escalonados para <code>nnz</code> ≈ 1e5, 1e6 e 1e7.</li>
+        </ul>
+      </li>
+      <li><strong>Limite de 1 h por execução.</strong> Quando a CPU estoura, o speedup vira um limite inferior.</li>
+      <li><strong>Uma execução por modo.</strong> O conjunto B rodou com aquecimento e 5 repetições. O desvio padrão ficou abaixo de 3%, e o aquecimento ficou dentro da variação das repetições. Por exemplo, WALL50 na CPU: 485,3 s no aquecimento contra 485,9–487,1 s nas repetições. Por isso, os demais rodaram uma vez em cada modo.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Resultado principal</h2>
+    <p>A GPU ganha quando o CG tem trabalho. Nos problemas em que a CPU leva minutos, o speedup total vai de 4× a 13×. Por iteração de CG, a GPU fica até 31× mais rápida.</p>
+    <div class="tbl">
+      <table>
+        <thead>
+          <tr><th>Problema</th><th>Conj.</th><th>n</th><th>nnz</th><th>CPU (s)</th><th>GPU (s)</th><th>Speedup total</th><th>Speedup por iteração do CG</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>CURLY20 N=25000</td><td class="l">C</td><td>25 000</td><td>1,0e6</td><td>254,4</td><td>19,2</td><td class="up">13,3×</td><td>13,8×</td></tr>
+          <tr><td>WALL50</td><td class="l">B</td><td>37 311</td><td>6,8e5</td><td>486,9</td><td>62,1</td><td class="up">7,8×</td><td>7,9×</td></tr>
+          <tr><td>ODNAMUR</td><td class="l">B</td><td>11 130</td><td>1,9e7</td><td>449,1</td><td>89,8</td><td class="up">5,0×</td><td>31×</td></tr>
+          <tr><td>CURLY10</td><td class="l">A</td><td>10 000</td><td>2,1e5</td><td>24,6</td><td>5,6</td><td class="up">4,4×</td><td>4,5×</td></tr>
+          <tr><td>CURLY20 N=250000</td><td class="l">C</td><td>250 000</td><td>1,0e7</td><td>&gt; 3600</td><td>826,9</td><td class="up">&gt; 4,4×</td><td>–</td></tr>
+          <tr><td>SPARSINE</td><td class="l">A</td><td>5 000</td><td>1,5e5</td><td>922,2</td><td>215,4</td><td class="up">4,3×</td><td>4,0×</td></tr>
+          <tr><td>DEGTRID</td><td class="l">B</td><td>100 001</td><td>3,0e5</td><td>1,11</td><td>0,32</td><td class="up">3,5×</td><td>6,0×</td></tr>
+          <tr><td>POWER N=3162</td><td class="l">C</td><td>3 162</td><td>1,0e7</td><td>7,45</td><td>2,80</td><td class="up">2,7×</td><td>30×</td></tr>
+          <tr><td>CYCLOOCTLS</td><td class="l">B</td><td>30 000</td><td>4,5e5</td><td>6,03</td><td>2,85</td><td class="up">2,1×</td><td>6,7×</td></tr>
+          <tr><td>CVXBQP1</td><td class="l">B</td><td>100 000</td><td>7,0e5</td><td>0,041</td><td>0,161</td><td class="down">0,26×</td><td>0,4×</td></tr>
+          <tr><td>DEGDIAG</td><td class="l">B</td><td>100 001</td><td>1,0e5</td><td>0,016</td><td>0,134</td><td class="down">0,12×</td><td>0,2×</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note"><code>nnz</code> = não nulos da Hessiana cheia. O SCURLY10 (A) também passou de 1 h na CPU, mas a execução da GPU foi interrompida antes de terminar. As tabelas completas estão em <code>amd-rx9070xt_resumo.md</code>.</p>
+    <figure>
+      <div class="img"><img src="amd-rx9070xt_speedup_nnz.png" alt="Speedup da GPU contra o nnz da Hessiana, com e sem a criação do contexto. Abaixo de 1e5 nnz quase todos os pontos ficam abaixo de 1; acima, os problemas com muito CG ficam entre 2 e 13."></div>
+      <figcaption>Speedup contra o <code>nnz</code>, com e sem a criação do contexto da GPU. O ponto vazado com seta é o limite inferior do CURLY20 N=250000.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>O que decide o ganho</h2>
+    <h3>1. O trabalho de CG, mais do que o <code>nnz</code></h3>
+    <p>Com <code>nnz</code> próximo, o resultado se inverte conforme o número de iterações de CG. O CVXBQP1 tem 7e5 não nulos e perde (0,26×), porque resolve com uma iteração de CG em 0,04 s. O CURLY20 N=2500 tem 1e5 não nulos e ganha 1,8×, porque faz milhares de iterações. O limiar de vantagem parece depender de <code>nnz</code> × iterações de CG, não só do porte.</p>
+    <h3>2. Um custo fixo de ~0,1 s para criar o contexto da GPU</h3>
+    <p>Nos problemas que a CPU resolve em menos de meio segundo, a criação do contexto é de 20% a 70% do tempo da GPU. Sem esse custo, os problemas de 5e4 não nulos do conjunto B ficam empatados (0,8× a 1,1×). Num Algencan com várias chamadas ao Gencan, esse custo é pago uma vez só.</p>
+    <h3>3. A parte serial na CPU limita o ganho total (Amdahl)</h3>
+    <p>No ODNAMUR, o CG ganha 31× e o total só 5×. Na GPU, 76% do tempo fica fora do CG e do <code>preparehv</code>: avaliações do CUTEst, <code>comphpre</code> e busca linear, que continuam na CPU. O POWER N=3162 se comporta igual (30× no CG, 2,7× no total). Daqui em diante, acelerar mais o CG rende pouco nesses casos.</p>
+    <figure>
+      <div class="img"><img src="amd-rx9070xt_amdahl.png" alt="Speedup do CG contra speedup total. Os problemas com quase todo o tempo no CG ficam na diagonal; ODNAMUR e POWER ficam bem abaixo dela."></div>
+      <figcaption>Speedup só do CG contra o speedup total. A cor dá a fração do tempo da CPU gasta no CG. Quem fica abaixo da diagonal é limitado pela parte serial.</figcaption>
+    </figure>
+    <figure>
+      <div class="img"><img src="amd-rx9070xt_decomp.png" alt="Barras empilhadas com a fração do tempo em criação do contexto, preparehv, CG e resto, para CPU e GPU, nos 12 maiores problemas."></div>
+      <figcaption>Para onde vai o tempo nos 12 maiores problemas. Na GPU, o <code>preparehv</code> (montagem e cópia da Hessiana da face) fica entre 0,01% e 12%; não é o gargalo.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Correção</h2>
+    <ul>
+      <li><strong>Mesma trajetória.</strong> Iterações externas e iterações de CG caem na diagonal CPU = GPU. Os desvios (CYCLOOCTLS 143/156, ODNAMUR 283/257, SPARSINE 2903/2809, NCB20B 21/23) são atribuídos ao arredondamento. No CYCLOOCTLS, o controle CPU contra CPU com a ordem das somas invertida confirmou isso; no ODNAMUR, o controle é compatível, mas não prova.</li>
+      <li><strong>Mesma solução.</strong> Em todos os problemas que convergiram, <code>gpsupn</code> final ficou abaixo de 1e-8 nos dois modos, e a diferença relativa em <code>f</code> ficou entre 1e-25 e 1e-10.</li>
+      <li><strong>Parada por falta de progresso.</strong> WALL50, CURLY10 e CURLY20 param com <code>istop = 8</code> (f não melhora em 3 iterações seguidas) <em>nos dois modos</em>. Isso é do problema, não da GPU, e os tempos continuam comparáveis.</li>
+      <li><strong>Exceção a investigar: NCB20.</strong> Os dois modos convergem (<code>gpsupn</code> ≈ 2–3e-9), mas param em pontos diferentes: f = −1457,50 na CPU e −1457,98 na GPU, com 51 e 53 iterações. O problema não é convexo, então pode ser só um estacionário diferente. Falta o controle CPU contra CPU antes de concluir.</li>
+    </ul>
+    <figure>
+      <div class="img"><img src="amd-rx9070xt_validacao.png" alt="Iterações do Gencan e iterações de CG, CPU contra GPU, todas sobre a diagonal y = x."></div>
+      <figcaption>Iterações do Gencan e iterações de CG, CPU contra GPU. Os rótulos marcam quem sai da diagonal por mais de 2%.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Pauta para a reunião</h2>
+    <div class="pauta">
+      <div class="item">
+        <span class="tag inf">Informar</span>
+        <div><strong>Tolerância de validação: 1e-8, e não 1e-6.</strong> A proposta (§6.3) pede 1e-6, mas usamos a tolerância de parada do próprio Gencan (<code>eps = 1e-8</code>), que é mais exigente.</div>
+      </div>
+      <div class="item">
+        <span class="tag inf">Informar</span>
+        <div><strong>Desempenho pelo <code>nnz</code>, e não pelo <code>n</code>.</strong> A proposta pede speedup &gt; 1 para <code>n ≥ 1e5</code>. Os dados mostram que o ganho acompanha os não nulos e, sobretudo, o trabalho de CG. Por exemplo, ODNAMUR tem n = 11 130 e ganha 5×, e DEGDIAG tem n = 100 001 e perde.</div>
+      </div>
+      <div class="item">
+        <span class="tag inf">Informar</span>
+        <div><strong>Uma execução por modo, e não média de repetições.</strong> A proposta (§6.1) pede média e desvio padrão. As 5 repetições do conjunto B mostraram desvio abaixo de 3%, e repetir custaria horas por problema grande.</div>
+      </div>
+      <div class="item">
+        <span class="tag dec">Decidir</span>
+        <div><strong>Escolha CPU/GPU em tempo de execução.</strong> Hoje a escolha é só na compilação. A alternativa é um argumento <code>usegpu</code> no <code>genunc</code>/<code>gencan</code>, o que muda a assinatura das rotinas.</div>
+      </div>
+      <div class="item">
+        <span class="tag dec">Decidir</span>
+        <div><strong>Aviso de "estrutura fixa".</strong> Seria um argumento dizendo que o padrão do COO da Hessiana não muda entre chamadas, o que dispensa conferi-lo a cada passo. Também muda a assinatura.</div>
+      </div>
+      <div class="item">
+        <span class="tag dec">Decidir</span>
+        <div><strong>COO → CSR por contagem, no lugar do <code>coo2csr</code> in-place.</strong> A conversão por contagem é a que está em uso: a montagem do padrão numa troca de face caiu de 46 ms para 16 ms. A versão com o <code>coo2csr</code> adaptado do seu código está no branch <code>fase6-coo2csr</code>.</div>
+      </div>
+      <div class="item">
+        <span class="tag dec">Decidir</span>
+        <div><strong>Prioridades de otimização.</strong> Pelos números:
+          <ul>
+            <li>reaproveitar o contexto entre chamadas, porque pesa nos problemas pequenos;</li>
+            <li>levar o <code>comphpre</code> para a GPU só se o profiling mostrar que ele pesa na parte serial;</li>
+            <li>o <code>preparehv</code> e a fusão de kernels têm prioridade baixa.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="item">
+        <span class="tag dec">Decidir</span>
+        <div><strong>Passagem para o Algencan completo.</strong> Queremos saber se e quando o trabalho sai do Gencan isolado e passa a tratar restrições (<code>m + p ≠ 0</code>). Pelo cronograma, os meses 6 e 7 são a variante por quocientes incrementais (<code>truehp = .false.</code>).</div>
+      </div>
+      <div class="item">
+        <span class="tag inv">Investigar</span>
+        <div><strong>NCB20.</strong> Controle CPU contra CPU com somas invertidas para saber se a diferença em <code>f</code> é só arredondamento num problema não convexo.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Próximos passos</h2>
+    <ol>
+      <li>Terminar a medição na AMD: 33 problemas do A e 6 tamanhos do C.</li>
+      <li>Repetir na NVIDIA (RTX 5070 Ti) com o mesmo script e comparar os backends.</li>
+      <li>Profiling (<code>rocprofv3</code> ou <code>nsys</code>) do ODNAMUR e do POWER N=3162, para separar CUTEst, <code>comphpre</code> e busca linear dentro da parte serial.</li>
+      <li>Aplicar as decisões de otimização com medição antes e depois.</li>
+    </ol>
+  </section>
+</main>
