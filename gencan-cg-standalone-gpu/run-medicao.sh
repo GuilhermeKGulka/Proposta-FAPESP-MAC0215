@@ -13,6 +13,8 @@
 #   - limite de LIMITE s (3600) de tempo de parede por execucao: status "timeout";
 #     se um modo estoura ou falha, nao e repetido
 #   - sem ulimit de tempo de CPU
+#   - MODOS (padrao "cpu gpu") escolhe os modos; ex.: MODOS=gpu para completar um
+#     problema cujo lado CPU ja foi registrado a mao no CSV
 # Saida: resultados/medicao/<MAQUINA>.csv (uma linha por execucao). O problema so
 # entra no CSV quando todas as suas execucoes terminam; os ja feitos ficam em
 # resultados/medicao/<MAQUINA>.done e sao pulados (retomavel).
@@ -23,6 +25,7 @@ PRESET=${PRESET:-amd}
 MAQUINA=${MAQUINA:-$PRESET}
 CONJ=${CONJ:-?}
 REPS=${REPS:-1}
+MODOS=${MODOS:-cpu gpu}
 LIMITE=${LIMITE:-3600}
 P=${PRESET}-medicao
 B=build/$P
@@ -89,7 +92,7 @@ for prob in $(grep -v '^#' "$LISTA"); do
   else
     declare -A ativo=([cpu]=1 [gpu]=1)
     for ((r = 1; r <= REPS; r++)); do
-      for modo in cpu gpu; do
+      for modo in $MODOS; do
         if [ "${ativo[$modo]}" = 1 ]; then
           roda $modo $r
           [ "$ULTST" = ok ] || ativo[$modo]=0
