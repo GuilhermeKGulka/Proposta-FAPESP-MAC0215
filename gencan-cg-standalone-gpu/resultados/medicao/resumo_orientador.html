@@ -95,6 +95,42 @@ figcaption { color: var(--muted); font-size: 0.88rem; max-width: 68ch; }
   </header>
 
   <section>
+    <h2>O que foi implementado</h2>
+    <p>O ponto de partida é o Gencan de referência (<code>gencan-cg-standalone/</code>), que não foi alterado. A versão com GPU (<code>gencan-cg-standalone-gpu/</code>) usa <strong>os mesmos fontes</strong>, e a GPU entra por analogia com o fluxo original, em três pontos curtos sob <code>#ifdef GENCAN_GPU</code>. Sem a macro, o código compilado é o da referência.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th class="l">Rotina do Gencan</th><th class="l">Na referência</th><th class="l">No build GPU</th></tr></thead>
+        <tbody>
+          <tr><td class="l"><code>genunc</code>/<code>gencan</code></td><td class="l">escolhe a face, chama <code>evalh</code>, <code>preparehv</code> e <code>cgm</code></td><td class="l">inalterado; só ganhou 3 chamadas de medição sob <code>#ifdef GENCAN_TIMING</code></td></tr>
+          <tr><td class="l"><code>preparehv</code> (lssit)</td><td class="l">compacta o COO da Hessiana para a face livre</td><td class="l">chama <code>lssit_gpu_prepare</code> no lugar da compactação: monta o CSR da face na GPU</td></tr>
+          <tr><td class="l"><code>cgm</code></td><td class="l">CG truncado nas variáveis livres, com <code>computehv</code> e <code>applyhpre</code></td><td class="l">se a Hessiana da face está na GPU, chama <code>cgm_gpu</code>, com a mesma assinatura, e retorna</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Hessiana da face na GPU (<code>lssit_gpu.f90</code>)</h3>
+    <ul>
+      <li><strong>De onde parte.</strong> A rotina parte do COO que o <code>evalh</code> devolve (um triângulo da Hessiana, com possíveis repetições). Ela aplica a mesma regra do <code>preparehv</code>: renumera as variáveis livres na ordem de <code>pack(1..n, frvar)</code> e descarta as entradas que tocam variáveis presas.</li>
+      <li><strong>Montagem do padrão</strong>, só quando a estrutura do COO ou a face mudam:
+        <ul>
+          <li>conta as entradas de cada linha, já com o espelho do triângulo, e acumula os inícios de linha, como os dois primeiros laços do seu <code>coo2csr</code>;</li>
+          <li>coloca cada entrada e seu espelho fora do lugar, com um cursor por linha;</li>
+          <li>grava <code>pos1</code>/<code>pos2</code>, a posição no CSR de cada entrada do COO.</li>
+        </ul>
+        É O(n + hne), e não ordena as colunas dentro da linha, porque o SpMV não precisa disso.</li>
+      <li><strong>A cada passo de Newton:</strong> envia só os valores do COO e os espalha com um kernel (<code>val(pos1(e)) = h(e)</code> e o mesmo em <code>pos2</code>). Cada posição do CSR tem um único dono, então não há corrida entre threads.</li>
+      <li><strong>Memória:</strong> é alocada <strong>uma vez</strong>, na primeira chamada, com a capacidade máxima. Inclui os vetores de trabalho do CG. Quando o padrão muda, só o descritor e o buffer do SpMV são refeitos.</li>
+    </ul>
+    <h3>CG na GPU (<code>cgm_gpu.f90</code>)</h3>
+    <ul>
+      <li><strong>Mesma lógica do <code>cgm</code>:</strong> mesmos testes de parada e de região de confiança, na mesma ordem, e mesmos <code>iter</code> e <code>cginfo</code> de saída.</li>
+      <li><strong>Operações:</strong> o produto <code>H p</code> é o SpMV do hipSPARSE (cuSPARSE na NVIDIA). Os produtos internos e as normas são kernels próprios de redução.</li>
+      <li><strong>Sincronização:</strong> uma por iteração. As quantidades que o teste seguinte pode precisar são calculadas antes, de forma especulativa.</li>
+      <li><strong>Precondicionador:</strong> o cálculo (<code>comphpre</code>) continua na CPU.</li>
+    </ul>
+    <p class="note">Cada diferença em relação à referência está registrada em <code>docs/CHANGELOG_GPU.md</code>, com motivo e validação. A explicação da conversão COO → CSR e da prova de correção está em <code>docs/CONVERSAO_CSR.md</code>.</p>
+  </section>
+
+  <section>
     <h2>Como foi medido</h2>
     <ul>
       <li><strong>Mesmo código para os dois lados.</strong> CPU e GPU saem dos mesmos fontes. A GPU entra só sob <code>#ifdef GENCAN_GPU</code>, e o build sem a macro dá saída idêntica à referência.</li>
@@ -160,12 +196,82 @@ figcaption { color: var(--muted); font-size: 0.88rem; max-width: 68ch; }
   </section>
 
   <section>
-    <h2>Correção</h2>
+    <h2>Como a correção foi garantida</h2>
+    <p>A validação é feita em camadas, da peça isolada ao solver inteiro. Cada camada compara a GPU com o código original da CPU, nunca com uma reimplementação. As camadas 0 a 2 rodam a cada mudança de código, e a camada 3 ao fim de cada etapa.</p>
+    <p><strong>Critério.</strong> A proposta (§6.3) pede três coisas:</p>
     <ul>
-      <li><strong>Mesma trajetória.</strong> Iterações externas e iterações de CG caem na diagonal CPU = GPU. Os desvios (CYCLOOCTLS 143/156, ODNAMUR 283/257, SPARSINE 2903/2809, NCB20B 21/23) são atribuídos ao arredondamento. No CYCLOOCTLS, o controle CPU contra CPU com a ordem das somas invertida confirmou isso; no ODNAMUR, o controle é compatível, mas não prova.</li>
-      <li><strong>Mesma solução.</strong> Em todos os problemas que convergiram, <code>gpsupn</code> final ficou abaixo de 1e-8 nos dois modos, e a diferença relativa em <code>f</code> ficou entre 1e-25 e 1e-10.</li>
-      <li><strong>Parada por falta de progresso.</strong> WALL50, CURLY10 e CURLY20 param com <code>istop = 8</code> (f não melhora em 3 iterações seguidas) <em>nos dois modos</em>. Isso é do problema, não da GPU, e os tempos continuam comparáveis.</li>
-      <li><strong>Exceção a investigar: NCB20.</strong> Os dois modos convergem (<code>gpsupn</code> ≈ 2–3e-9), mas param em pontos diferentes: f = −1457,50 na CPU e −1457,98 na GPU, com 51 e 53 iterações. O problema não é convexo, então pode ser só um estacionário diferente. Falta o controle CPU contra CPU antes de concluir.</li>
+      <li>as mesmas iterações externas;</li>
+      <li><code>f</code> e o gradiente dentro de 1e-6;</li>
+      <li>no plano de trabalho, também <code>fcnt</code>, <code>gcnt</code>, <code>hcnt</code> e <code>cginfo</code> idênticos.</li>
+    </ul>
+    <p>Usamos a tolerância de 1e-8 no lugar de 1e-6. Uma diferença de iterações só é aceita como arredondamento depois do controle descrito na camada 3.</p>
+
+    <h3>Camada 0. Sem a GPU, o código é o de referência</h3>
+    <p><code>compare-cpu-ref.sh</code> compila a referência do jeito original dela (<code>gfortran -O3</code>) e o nosso build sem GPU (preset <code>cpu</code>). Depois compara as duas saídas <strong>bit a bit</strong>, ignorando só a linha de tempo, em dois casos:</p>
+    <ul>
+      <li>o <code>toyprob</code>;</li>
+      <li>os 7 problemas da lista pequena (ROSENBR, BDQRTIC, CRAGGLVY, EDENSCH, BQPGAUSS, TORSION1, OBSTCLAE).</li>
+    </ul>
+    <p><strong>Resultado: 0 diferenças</strong> depois de cada mudança em <code>lssit.f90</code>, <code>cgm.f90</code> ou <code>gencan.f90</code>, inclusive com a instrumentação de medição. Isso garante que nada do que foi acrescentado para a GPU mexe no caminho da CPU.</p>
+
+    <h3>Camada 1. A Hessiana da face (<code>test_hess_csr</code>)</h3>
+    <p>O teste compara <code>H_ff v</code> calculado pela GPU com o caminho original da CPU (<code>preparehv</code> + <code>computehv</code>). São 6 casos, com COO aleatório de n = 200 e entradas repetidas permitidas. O mesmo objeto <code>lssit</code> passa por todos os casos, como no Gencan, para exercitar o reaproveitamento do padrão:</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th class="l">Caso</th><th class="l">O que exercita</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="l">face cheia: monta o padrão pela primeira vez</td></tr>
+          <tr><td>2</td><td class="l">face com 70% das variáveis: padrão novo</td></tr>
+          <tr><td>3</td><td class="l">mesma face e mesmo COO, valores novos: o padrão <em>não</em> pode ser refeito, só os valores sobem</td></tr>
+          <tr><td>4</td><td class="l">face com 30%: padrão novo</td></tr>
+          <tr><td>5</td><td class="l">face vazia</td></tr>
+          <tr><td>6</td><td class="l">mesma face do caso 4, mas outra estrutura de COO: o padrão <em>tem</em> que ser refeito</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>O teste confere o produto e também se o padrão foi refeito quando devia. <strong>Resultado: 6/6</strong>, com erro relativo ≤ 2e-16 no AMD e na NVIDIA. Na NVIDIA, isso também confirmou que o cuSPARSE aceita colunas fora de ordem dentro da linha do CSR.</p>
+
+    <h3>Camada 2. O CG inteiro (<code>test_cgm_gpu</code>)</h3>
+    <p>Os dois lados chamam <strong>a mesma rotina <code>cgm</code> do Gencan</strong>, com n = 3000 e 9000 entradas fora da diagonal. Um lado usa <code>usegpu = .false.</code> (caminho original) e o outro a GPU (desvio para <code>cgm_gpu</code>). O critério é ter o mesmo <code>iter</code>, o mesmo <code>cginfo</code> e ‖d<sub>gpu</sub> − d<sub>cpu</sub>‖ / ‖d<sub>cpu</sub>‖ ≤ 1e-12. Os 9 cenários cobrem cada saída do CG:</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th class="l">Cenário</th><th class="l">O que exercita</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="l">SPD, sem caixa, região de confiança grande: convergência normal</td></tr>
+          <tr><td>2</td><td class="l">SPD, região de confiança pequena: parada na fronteira</td></tr>
+          <tr><td>3</td><td class="l">SPD, caixas distantes</td></tr>
+          <tr><td>4</td><td class="l">SPD, caixas próximas: parada ao atingir uma caixa</td></tr>
+          <tr><td>5</td><td class="l">Hessiana indefinida: direção de curvatura negativa</td></tr>
+          <tr><td>6</td><td class="l">limite de 5 iterações</td></tr>
+          <tr><td>7</td><td class="l">com precondicionador e correção BFGS (<code>sameface</code>)</td></tr>
+          <tr><td>8</td><td class="l">caixas próximas com precondicionador</td></tr>
+          <tr><td>9</td><td class="l">com precondicionador, sem correção</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Resultado: 9/9</strong>, com <code>iter</code> e <code>cginfo</code> idênticos e erro em <code>d</code> ≤ 1e-15 no AMD e ≤ 1,7e-15 na NVIDIA. A semente aleatória não é fixa, então cada execução testa matrizes diferentes.</p>
+
+    <h3>Camada 3. O Gencan inteiro em problemas do CUTEst</h3>
+    <ul>
+      <li><strong>Lista pequena</strong> (os 7 problemas acima, com e sem precondicionador). CPU e GPU dão <code>iter</code>, <code>fcnt</code>, <code>gcnt</code> e <code>hcnt</code> idênticos, e <code>f</code> igual em pelo menos 13 dígitos, nos 6 problemas bem condicionados. A versão de código único reproduz <strong>campo a campo</strong> os resultados da versão anterior (fase 5), inclusive nas iterações. Na NVIDIA, os mesmos 6 problemas dão os mesmos números do AMD.</li>
+      <li><strong>BQPGAUSS, divergência explicada.</strong> CPU e GPU dão 89 e 118 iterações (102 na NVIDIA), e todos convergem com <code>f</code> igual a 1e-12. A trajetória foi comparada passo a passo e é idêntica até a iteração externa 10, CG 16, onde o resíduo começa a diferir num trecho de perda de ortogonalidade. <strong>Controle:</strong> rodamos o <code>cgm</code> da <em>CPU</em> com os produtos internos somados em ordem invertida, a mudança que a redução em árvore da GPU introduz. A CPU diverge <em>no mesmo ponto</em> e também muda o número de iterações (87 em vez de 89). A sensibilidade é do problema, não um erro da GPU.</li>
+      <li><strong>Problemas com caixa e n ≥ 1e4</strong> (18 problemas). Em 15, os contadores são idênticos e <code>f</code> é igual a 1e-14. Nos outros 3:
+        <ul>
+          <li><strong>CYCLOOCTLS</strong> (143/156): o controle de somas invertidas na CPU dá 164, então o arredondamento está confirmado;</li>
+          <li><strong>ODNAMUR</strong> (283/257): o controle dá 285. A trajetória é sensível, então a diferença é compatível com arredondamento, mas isso não chega a ser prova;</li>
+          <li><strong>WALL50</strong>: os dois param por falta de progresso.</li>
+        </ul>
+      </li>
+      <li><strong>Um erro que a validação pegou.</strong> Na fase 4, o <code>gcnt</code> da GPU era sempre o da CPU + 1. A investigação mostrou que os dois drivers usavam <code>precond</code> diferente. Com o mesmo <code>precond</code>, os contadores passaram a bater, e desde então toda comparação usa a mesma configuração nos dois lados.</li>
+    </ul>
+
+    <h3>Camada 4. A própria medição</h3>
+    <p>A instrumentação de tempo também foi validada. Sem a macro, a saída continua bit a bit igual à referência (camada 0). Com ela, contagens e <code>f</code> são os mesmos de antes, e <code>t_cg + t_prep ≤ t_solve</code> em todas as execuções. Cada execução da medição é conferida automaticamente: <code>istop</code>, |f<sub>gpu</sub> − f<sub>cpu</sub>| ≤ 1e-8·max(1, |f|), <code>gpsupn</code> ≤ 1e-8 nos dois modos e o mesmo <code>iter</code>. Até agora, nos 29 problemas:</p>
+    <ul>
+      <li><strong>Iterações.</strong> Iterações externas e de CG caem na diagonal CPU = GPU (gráfico abaixo). Saem dela CYCLOOCTLS, ODNAMUR, SPARSINE (2903/2809) e NCB20B (21/23). SPARSINE e NCB20B convergem dentro da tolerância e ainda não passaram pelo controle de somas invertidas.</li>
+      <li><strong>Solução.</strong> Em todos os que convergiram, <code>gpsupn</code> final ficou abaixo de 1e-8 nos dois modos, e a diferença relativa em <code>f</code> ficou entre 1e-25 e 1e-10.</li>
+      <li><strong>Falta de progresso.</strong> WALL50, CURLY10 e CURLY20 param com <code>istop = 8</code> (f não melhora em 3 iterações seguidas) <em>nos dois modos</em>. Isso é do problema, e os tempos continuam comparáveis.</li>
+      <li><strong>Exceção a investigar: NCB20.</strong> Os dois modos convergem (<code>gpsupn</code> ≈ 2–3e-9), mas param em pontos diferentes: f = −1457,50 na CPU e −1457,98 na GPU, com 51 e 53 iterações. O problema não é convexo, então pode ser um estacionário diferente alcançado por arredondamento. Falta o controle de somas invertidas antes de concluir.</li>
     </ul>
     <figure>
       <div class="img"><img src="amd-rx9070xt_validacao.png" alt="Iterações do Gencan e iterações de CG, CPU contra GPU, todas sobre a diagonal y = x."></div>
