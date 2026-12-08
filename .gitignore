@@ -23,6 +23,10 @@ algencan-3.1.1/*
 Initial-Benchmarks/SuiteSparse-CG-test/hipfort/
 
 gencan-cg-standalone-gpu/build*
+algencan-cg-gpu/build*
+
+# metadados do macOS que vieram no pacote do Algencan 4.0.0
+._*
 
 # proposta FAPESP (nao versionar)
 docs/Proposta.pdf
