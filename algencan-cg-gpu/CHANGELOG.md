@@ -37,3 +37,32 @@
 - **HS10:** `algencan_cpu` e `algencan_gpu` dão `f`, `csupn` e `nlpsupn` idênticos em todos os dígitos e os mesmos contadores (19 iterações externas, 53 internas, `fcnt`/`gcnt`/`ccnt`/`jcnt`/`hcnt` iguais).
 - **Contra a MA57:** o `f` coincide com o da `table-nlp.txt` (−1,0000000), que levou 13 iterações externas.
 - **GPU:** 53 chamadas ao `preparehv` com 1 padrão montado; o contexto foi criado uma vez.
+
+## 2026-12-08 — scripts de medição e validação em 22 problemas
+
+**Novos:**
+- `run-medicao.sh`: uma execução por modo, retomável (`resultados/<MAQUINA>.done`), com `LIMITE` em segundos de parede por execução (0 = sem limite) e `ulimit -s unlimited`;
+- `analise.py`: compara CPU com GPU e com a `table-nlp.txt`;
+- `lista_tabela.txt`: os 740 problemas da tabela, por tempo crescente da MA57. Os 7 sem SIF local ficam comentados;
+- `validacao.txt`: 22 problemas.
+
+**Validação CPU × GPU** (`resultados/validacao_*`, AMD, `LIMITE=600`):
+
+| Resultado | Problemas |
+|---|---|
+| Contadores idênticos; mesmo status e `f` da tabela MA57 | 12 pequenos, PRIMAL2 e TABLE8 |
+| Trajetórias diferentes com o mesmo ponto final (`istop 0`, `f` igual até ~1e-11) | SOSQP2, ORTHRGDS, DTOC1NC |
+| Sem convergência nos dois modos (`istop 2`) e diferença acima de 1e-8 | HYDROELM, OPTCTRL6 (a MA57, com Newton-KKT, converge) |
+| Timeout de 600 s nos dois modos | LISWET11, LISWET7, BRIDGEND (a MA57 leva 1–3 s) |
+
+**Controle de somas invertidas.** A CPU com os produtos internos do `cgm` somados em ordem reversa (cópia temporária dos fontes, sem commit) também muda de trajetória e chega ao mesmo `f`. Iterações externas e internas:
+
+| Problema | CPU normal | CPU com somas invertidas | GPU |
+|---|---|---|---|
+| SOSQP2 | 17 / 298 | 20 / 380 | 18 / 333 |
+| ORTHRGDS | 14 / 57 | 15 / 56 | 15 / 55 |
+| DTOC1NC | 5 / 31 | 5 / 30 | 5 / 28 |
+
+É sensibilidade a arredondamento, não bug.
+
+**Timeouts.** No LISWET11, o ρ chega a 5e8 e cada subproblema esgota as 5000 iterações do Gencan. É o mal-condicionamento de `H_L + ρJᵀJ` para o CG, que vale igualmente para a CPU e a GPU.
