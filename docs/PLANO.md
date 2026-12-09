@@ -2,7 +2,13 @@
 
 > Documento de migração de contexto. Resume o estado do projeto, decisões, código, pendências e próximos passos.
 > Itens marcados **[NÃO VERIFICADO]** foram escritos mas ainda não compilados/rodados. Itens **[ABERTO]** dependem de informação ou decisão pendente.
-> Última atualização: 22/11/2026.
+> Última atualização: 09/12/2026.
+>
+> **Estado em 09/12/2026:**
+> - O Gencan-CG (CPU e GPU) foi integrado ao **Algencan 4.0.0** (`algencan-cg-gpu/`, §5.13).
+> - A validação CPU × GPU em 22 problemas foi feita (§6).
+> - A **rodada GPU nos 733 problemas da `table-nlp.txt`** está em andamento: 588 feitos em 09/12 às 15:23 (§6 e §7.6).
+> - Decisão marcada para **qui 10/12 à tarde:** o que fazer com o resto da rodada e com a CPU-CG.
 
 ---
 
@@ -24,6 +30,9 @@ Hardware de desenvolvimento: AMD RX 9070 XT (`gfx1201`, ROCm, gfortran 16). Tamb
 |---|---|
 | `gencan-cg-standalone/` | Gencan **original (CPU)**. Referência. **Não alterar** `gencan.f90`, `cgm.f90`, `lssit.f90`. |
 | `gencan-cg-standalone-gpu/` | Trabalho atual. Contém a reescrita (ver §4). A tentativa antiga de GPU foi descartada. |
+| `algencan-4.0.0/` | Algencan 4.0.0 original (com MA57), intocado. É a referência da integração. |
+| `algencan-cg-gpu/` | Algencan 4.0.0 com o nosso Gencan-CG no subproblema. Os fontes do Gencan vêm de `gencan-cg-standalone-gpu/sources/`, sem cópia, e as mudanças estão no `CHANGELOG.md` do diretório. Por enquanto fica neste repositório; depois vai para um repositório separado (decisão do usuário, 08/12). |
+| `Algencan-GPU/` | Tabela publicada de desempenho do Algencan 4.0 + MA57 (`table-nlp.txt`, 740 problemas CUTEst). |
 | `Generic-SpMV-API-Benchmarks/` | Benchmarks SpMV/CG/Newton-CG com API genérica (base de estilo e de `hipsparse_generic.f90`). |
 | `Initial-Benchmarks/` | Benchmarks anteriores (API legada `csrmv`), Julia x Fortran, resultados de análise. |
 | `externals/` | CUTEst, SIFDecode, ARCHDefs (submódulos), `mastsif/` (não versionado). |
@@ -181,6 +190,17 @@ cutestma_gpu : sources/cutestma_gpu.f90 + ${DECODED_SRCS} + ${CUTEST_LIB}  (liga
     - Em aberto: `coo2csr` in-place × contagem na troca de face (46 contra 14 ms), e comparação completa da estrutura (+0,65 ms/passo). Ver `docs/FASE6.md` §4.0.
     - Decidido em 22/11: contagem fora do lugar, como os dois primeiros laços do `coo2csr`, mas sem a permutação por ciclos. A face nova custa 16 ms (fase 5: 14). A versão com o `coo2csr` está no branch `fase6-coo2csr`.
     - A comparação completa da estrutura fica, por segurança (~0,6 ms por passo, limitada pela banda de memória). Será reavaliada com o perfil do Gencan real.
+13. **Integração ao Algencan** (reunião com o orientador, depois de 27/11; plano aprovado em 08/12/2026):
+    - Manter o Gencan-CG/GPU como está e integrá-lo ao **Algencan 4.0.0**, a versão pública mais recente. O `bmgencan` dele tem a mesma interface do nosso `modgencan`.
+    - **Sem MA57:** a aceleração Newton-KKT fica fora, sob a macro `ALGENCAN_NEWTKKT`, desligada por padrão. O método é o Lagrangiano aumentado puro, então **difere do algoritmo da `table-nlp.txt`**.
+    - **Hessiana do subproblema:** sempre a forma explícita `H_L + ρJᵀJ` (`nmin = huge`). Se não couber em `hlnnzmax`, a execução termina com `ierr = -97`, sem montar a matriz aumentada, que só serve à MA57.
+    - **`hlnnzmax` finito no driver:** `nnz(H_L)` + `Σ len_j(len_j+1)/2`, limitado a 1,5e8.
+    - **Um `lssit` por execução do Algencan:** o contexto da GPU é criado uma vez e reaproveitado em todas as iterações externas.
+14. **Experimentos do Algencan-CG (08/12/2026):**
+    - Problemas: todos os da `table-nlp.txt` com SIF local (733 de 740), em ordem crescente de tempo da MA57.
+    - Ordem: GPU primeiro em todos, depois a CPU-CG, depois a MA57 local (o usuário já pediu acesso à HSL).
+    - Uma execução por modo, com `LIMITE=1800` s de parede por execução (decidido em 08/12, depois de a validação mostrar timeouts de 10 min).
+    - Profiling (rocprofv3 + perf) em 3 problemas representativos.
 
 ---
 
@@ -288,6 +308,59 @@ Controle: rodei o `cgm` da **CPU** com os produtos internos somados em ordem rev
     - A cada passo sobem os 9,4 M valores (~75 MB), a estrutura é comparada (mais ~75 MB lidos) e o padrão é remontado em três passadas pelo COO.
     - Candidatos a otimização (§7.3): enviar só os valores das entradas mantidas pela face, ou montar o padrão na GPU. Isso depende de perfil.
 
+**Medição justa do Gencan isolado (26/11 a 27/11/2026, AMD, parcial).**
+- Plano em `docs/MEDICAO.md`. Desde 26/11 é uma execução por modo, sem aquecimento (MEDICAO §5).
+- Resultados em `gencan-cg-standalone-gpu/resultados/medicao/`: `amd-rx9070xt_resumo.md`, os gráficos e `resumo_orientador.html`, que foi levado à reunião.
+- Feitos: conjunto B inteiro, 6 do C e 5 do A. A rodada foi interrompida por pressão de memória do sistema, não por bug. O SCURLY10 estourou 3600 s na CPU.
+- Destaques: SPARSINE 4,3×, CURLY10 4,4×. Nos problemas com caixa e `nnz ≈ 5e4`, a GPU perde pelo custo fixo.
+- Ainda divergem: NCB20 (fora de 1e-8), NCB20B e SPARSINE (`iter` diferente). Os controles de somas invertidas desses três estão pendentes (§7.2).
+
+**Algencan-CG, integração (08/12/2026; `algencan-cg-gpu/CHANGELOG.md`).**
+- HS10: CPU e GPU idênticos em todos os dígitos e contadores (19 iterações externas, 53 internas). O `f` bate com a tabela MA57.
+- A GPU montou 1 padrão para 53 chamadas ao `preparehv`, confirmando o contexto único por execução.
+- As fontes compartilhadas do Gencan não mudaram, então o `compare-cpu-ref.sh` e os testes 6/6 e 9/9 continuam valendo.
+
+**Algencan-CG, validação CPU × GPU (08/12/2026, `validacao.txt`, 22 problemas, `LIMITE=600`).** Resultados em `algencan-cg-gpu/resultados/validacao_*`.
+
+| Resultado | Problemas |
+|---|---|
+| Contadores idênticos; mesmo status e `f` da MA57 | 12 pequenos, PRIMAL2 e TABLE8 |
+| Trajetórias diferentes com o mesmo ponto final (`istop 0`, `f` igual até ~1e-11) | SOSQP2, ORTHRGDS, DTOC1NC |
+| Sem convergência nos dois modos (`istop 2`) e diferença acima de 1e-8 | HYDROELM, OPTCTRL6. A MA57, com Newton-KKT, converge nos dois. |
+| Timeout de 600 s nos dois modos | LISWET11, LISWET7, BRIDGEND. A MA57 leva 1–3 s. |
+
+Controle de somas invertidas (CPU contra CPU, cópia temporária dos fontes no scratchpad). Iterações externas e internas:
+
+| Problema | CPU normal | CPU com somas invertidas | GPU |
+|---|---|---|---|
+| SOSQP2 | 17 / 298 | 20 / 380 | 18 / 333 |
+| ORTHRGDS | 14 / 57 | 15 / 56 | 15 / 55 |
+| DTOC1NC | 5 / 31 | 5 / 30 | 5 / 28 |
+
+A CPU sozinha muda de trajetória: é arredondamento, não bug. Nos timeouts, o ρ chega a 5e8 e cada subproblema esgota as 5000 iterações do Gencan. É o mal-condicionamento de `H_L + ρJᵀJ` para o CG, sem a aceleração Newton-KKT.
+
+**Algencan-CG, rodada GPU (início em 08/12/2026 às 16:27, `LIMITE=1800`; parcial: 588 de 733 em 09/12).**
+- Arquivos: `algencan-cg-gpu/resultados/amd-rx9070xt.csv`, com o resumo em `amd-rx9070xt_resumo.{md,csv}`, gerado pelo `analise.py`.
+- A rodada foi interrompida em 09/12 às 08:39, no LISWET12. A causa é desconhecida: não houve reboot nem OOM no log do kernel. Foi retomada às 15:23.
+
+| Situação | Problemas |
+|---|---|
+| Terminaram | 562 |
+| Timeout de 1800 s | 23 (LISWET ×7, MPC ×13, HELSBY, ROTDISC, RDW2D52B, BRAINPC2) |
+| `JᵀJ` não cabe (`ierr = -97`) | 3 (JANNSON3, DEGTRIDL, PORTSQP: restrição densa) |
+
+- **Ponto KKT:** os dois encontram em 421 problemas, só a MA57 em 87 (quase sempre `istop = 2` nosso) e só nós em 5.
+- **Tempo nos 421:** comparação do tempo de parede nosso com o tempo de CPU da tabela, medido em outra máquina.
+
+| Faixa de tempo da MA57 | Problemas | GPU mais rápida em | Razão mediana GPU/MA57 |
+|---|---|---|---|
+| < 0,1 s | 258 | 3 | 14 (custo fixo da GPU) |
+| 0,1–1 s | 75 | 24 | 1,7 |
+| 1–10 s | 78 | 37 | 1,24 |
+| > 10 s | 10 | 6 | 0,10 |
+
+- **Mais lentos que terminaram:** ACOPP300 (1432 s), RDW2D52F (1301 s, n = 130050), SSNLBEAM, LEUVEN1, FERRISDC. São dezenas de milhares de iterações internas.
+
 ---
 
 ## 7. Pendências e próximos passos (ordem sugerida)
@@ -309,7 +382,12 @@ Próximos passos da fase 6:
 
 ### 7.2 Medição justa de desempenho
 
-**Plano detalhado: `docs/MEDICAO.md`** (26/11/2026, aguardando aprovação). Decisões: instrumentação sob a macro `GENCAN_TIMING`; tempo de parede no `cutestma`; conjuntos A (sem caixa, `nnz ≥ 1e5`), B (com caixa) e C (escalonados); NVIDIA primeiro. Os itens abaixo são as notas originais.
+**Situação em 09/12/2026:** a medição está parcial e parada (§6).
+- **Pendente:** retomar a rodada (o usuário roda o `nohup` quando a máquina estiver livre, depois da rodada do Algencan).
+- **Pendente:** os controles de somas invertidas do NCB20, SPARSINE e NCB20B.
+- **Pendente:** atualizar o `resumo_orientador.html` com os dados completos.
+
+**Plano detalhado: `docs/MEDICAO.md`** (26/11/2026, aprovado e em execução). Decisões: instrumentação sob a macro `GENCAN_TIMING`; tempo de parede no `cutestma`; conjuntos A (sem caixa, `nnz ≥ 1e5`), B (com caixa) e C (escalonados); NVIDIA primeiro. Os itens abaixo são as notas originais.
 
 5. Medir com **tempo de parede** (`system_clock`) em `cutestma_cpu` e `cutestma_gpu`.
    - **`cpu_time` não serve para a GPU:** no NVIDIA, a espera ativa do runtime do CUDA entra no `cpu_time` (BQPGAUSS: 5,6 s na GPU contra 0,57 s na CPU). Usar tempo de parede nos dois modos.
@@ -375,6 +453,30 @@ Perguntas originais (respondidas no plano acima):
 - Como adaptar o `coo2csr` (combinado em 21/11: este conflito será resolvido na fase 6). A rotina é in-place, mas o caminho GPU atual depende de manter o COO original: `preparehv` não é chamado justamente porque destrói o COO. Além disso, ela não filtra a face, não renumera e não espelha o triângulo, e a ordem das colunas dentro de cada linha não é garantida. É preciso decidir se a conversão roda sobre uma cópia, se reaproveita a renumeração do `preparehv`, e quanto do `hess_csr` (posições `pos1/pos2`, padrão refeito só quando a face muda) sobrevive.
 - Critério de aceitação: o mesmo das fases 4–5. Os resultados da GPU unificada devem ser idênticos aos da fase 5 validada, que é a linha de base para a refatoração.
 
+### 7.6 Algencan-CG: experimentos até qui 10/12/2026 à noite
+
+**Rodada GPU (em andamento, `nohup`):**
+```bash
+cd algencan-cg-gpu && source ../env_cutest.sh
+PRESET=amd MAQUINA=amd-rx9070xt MODOS=gpu LIMITE=1800 nohup setsid ./run-medicao.sh lista_tabela.txt >> rodada_gpu.log 2>&1 &
+```
+- Acompanhar com `tail rodada_gpu.log`.
+- Parar com `pkill -f run-medicao.sh; pkill algencan_gpu`.
+- Para retomar, o mesmo comando: os problemas já feitos ficam em `resultados/amd-rx9070xt.done`.
+- Análise: `../.venv/bin/python -W ignore analise.py resultados/amd-rx9070xt.csv`.
+
+Pendências:
+1. **[ABERTO — decidir qui 10/12 à tarde]** Faltam os 145 problemas mais pesados. No pior caso (todos com timeout), são ~70 h, e a rodada não termina a tempo. As opções são:
+   - (a) cortar o resto e rodar a CPU-CG nos ~420 problemas que convergiram;
+   - (b) reduzir o `LIMITE` do resto.
+2. **Rodada CPU-CG:** `MODOS=cpu`, com outro `MAQUINA` ou no mesmo CSV. Só depois que a GPU liberar a máquina, para não contaminar os tempos.
+3. **Profiling do Algencan inteiro** em 3 problemas: um que a GPU ganha, um dominado pelas avaliações e um com muitas iterações externas. Ferramentas: `rocprofv3 --kernel-trace --hip-runtime-trace` e `perf record`. Só com a máquina livre.
+4. **MA57 local**, quando a HSL liberar o download: compilar o `algencan-4.0.0` original na mesma máquina, como referência justa de tempo (a tabela é de outra máquina e mede tempo de CPU).
+5. **Análise final, tabelas e gráficos** (qui 10/12 à noite): `nnz` de `H_L + ρJᵀJ` (o `hlest` e o `nnzh` já estão no CSV), a razão de tempo pelo `nnz` e a lista do que não terminou.
+6. **Investigar** (sem prazo):
+   - HYDROELM e OPTCTRL6, que não convergem sem Newton-KKT;
+   - as famílias LISWET e MPC: ρ enorme e CG no limite de iterações. Candidatos: precondicionador melhor, ou limitar o ρ.
+
 #### Documentação e changelog (redução da dívida cognitiva)
 
 - `docs/CHANGELOG_GPU.md` (a criar **na fase 6**): registra, mudança por mudança, a diferença entre o Gencan de referência (`gencan-cg-standalone/`) e o Gencan GPU. Para cada mudança: arquivo/rotina, o que mudou, por quê e como foi validada.
@@ -396,6 +498,12 @@ Perguntas originais (respondidas no plano acima):
 8. **gfortran não aceita `target` em componente de tipo derivado.** O atributo vem do dummy: um argumento `type(...), target :: h` torna `c_loc(h%comp)` válido.
 9. `run-cutest-gpu.sh` pula tudo o que está em `done_gencan.txt`. Para rodar de novo a mesma lista, esvazie esse arquivo e as tabelas (deixe só o cabeçalho).
 10. **Problemas sensíveis a arredondamento** (ex.: BQPGAUSS): só mudar a ordem das somas já altera a trajetória. Antes de tratar uma divergência como bug, faça o controle CPU contra CPU com a ordem das somas invertida (§6).
+    - No Algencan-CG, o controle não exige mexer no repositório: copie `gencan-cg-standalone-gpu/sources/` para o scratchpad, inverta os `dot_product` do `cgm.f90` (`x(nfr:1:-1)`) e compile com `cmake --preset amd-medicao -B <dir> -DGENCAN_DIR=<copia>`.
+11. **Algencan: `ulimit -s unlimited` é obrigatório.** O `evalhal` usa vetores automáticos do tamanho da Hessiana. Sem isso, os problemas grandes dão segfault. O `run-medicao.sh` já ajusta o limite.
+12. **Algencan: `hlnnzmax = huge(1)` no driver original** só funciona porque o Linux não reserva de fato a memória pedida. A GPU aloca tudo de uma vez, por isso o driver agora usa uma estimativa finita (§5.13).
+13. **Algencan com `ierr ≠ 0`:** o `istop` não é definido e vem com lixo (por exemplo 1,7e9). O `analise.py` classifica pelo `ierr`, e `-97` vira `JtJ_nao_cabe`.
+14. **`sort -g` no locale pt_BR** usa vírgula decimal e ordena errado números com ponto. Use `LC_ALL=C sort`.
+15. **A `table-nlp.txt` escreve expoentes de 3 dígitos sem a letra** (`1.3-184`). Para ler, use `real_fortran()` em `analise.py`.
 
 ---
 
@@ -443,18 +551,18 @@ As regras de trabalho completas estão no `CLAUDE.md`, na raiz do repositório: 
 
 ## 11. Cronograma e critérios da proposta (`docs/Proposta.pdf`)
 
-Cronograma de 12 meses (§5 da proposta). O projeto começou em **01/08/2026**, então o mês 1 é agosto de 2026 e o fim é julho de 2027. Em 21/11/2026 estamos no **mês 4**.
+Cronograma de 12 meses (§5 da proposta). O projeto começou em **01/08/2026**, então o mês 1 é agosto de 2026 e o fim é julho de 2027. Em 09/12/2026 estamos no **mês 5**.
 
 | Mês | Atividade | Situação (21/11/2026) |
 |---|---|---|
 | 1–2 (ago–set/26) | Estudo do Algencan (Newton truncado, CG), ambientação HIP, CMake/Git | Feito (benchmarks em `Initial-Benchmarks/` e `Generic-SpMV-API-Benchmarks/`) |
 | 3–4 (out–nov/26) | CG com Hessiana explícita; testes de correção pequenos; integração ao Algencan | Em andamento, no prazo: integrado ao Gencan isolado, validando a fase 5 |
-| 5 (dez/26) | Fechar a versão com Hessiana explícita; primeiros experimentos de desempenho CPU × GPU | Não iniciado. Previsto: fase 6 (código único) e medição justa (§7.2) |
+| 5 (dez/26) | Fechar a versão com Hessiana explícita; primeiros experimentos de desempenho CPU × GPU | Em andamento (09/12). Fase 6 feita (22/11), medição justa do Gencan parcial (§7.2), Algencan 4.0.0 integrado e validado, rodada GPU na tabela inteira (§7.6) |
 | 6–7 (jan–fev/27) | Variante por quocientes incrementais (`truehp = .false.`) em GPU; testes de correção | Não iniciado |
 | 8–10 (mar–mai/27) | Experimentos completos: porte, esparsidade, AMD × NVIDIA; (opcional) método direto esparso; profiling | Não iniciado |
 | 11–12 (jun–jul/27) | Análise final, relatório técnico, código público no GitHub com instruções | Não iniciado |
 
-A fase 6 (refatoração para código único) não está no cronograma da proposta. Pelo calendário, ela cabe no fim do mês 4 e no mês 5, junto com a medição justa. Também falta definir se e quando a integração passa do Gencan isolado para o Algencan completo (restrições, `m + p ≠ 0`).
+A fase 6 (refatoração para código único) não está no cronograma da proposta. Pelo calendário, ela cabe no fim do mês 4 e no mês 5, junto com a medição justa. A integração ao Algencan completo, com restrições, entrou em dez/26 por decisão da reunião com o orientador (§5.13). Com isso, ela vem antes da variante `truehp = .false.` (meses 6–7).
 
 Critérios de validação (§6.3 da proposta):
 1. `f`, gradiente e multiplicadores de Lagrange iguais aos da CPU dentro de 1e-6 (ou do critério da literatura do problema).

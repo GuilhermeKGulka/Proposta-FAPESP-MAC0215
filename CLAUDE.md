@@ -24,6 +24,16 @@ Iniciação científica FAPESP (IME-USP, orientador Ernesto G. Birgin). Implemen
 - Esperam a conversa com o orientador (PLANO §7.5): o argumento `usegpu`, o aviso de estrutura fixa e a troca do `coo2csr` in-place por contagem. A versão com o `coo2csr` está no branch `fase6-coo2csr`.
 - Próxima etapa provável: a medição justa (PLANO §7.2) e as decisões do §7.3. **Pergunte ao usuário antes de começar.**
 
+**Desde 08/12/2026: Algencan-CG** (`algencan-cg-gpu/`, PLANO §5.13–14, §6 e §7.6).
+- É o Algencan 4.0.0 com o nosso Gencan-CG no subproblema, sem MA57 e sem a aceleração Newton-KKT.
+- Os fontes do Gencan vêm de `gencan-cg-standalone-gpu/sources/`, e as mudanças estão em `algencan-cg-gpu/CHANGELOG.md`.
+- **Scripts:**
+  - `run-medicao.sh <lista>` (variáveis `PRESET`, `MAQUINA`, `MODOS`, `LIMITE`; retomável);
+  - `analise.py resultados/<MAQUINA>.csv`.
+- **Listas:** `validacao.txt` (22 problemas) e `lista_tabela.txt` (733, por tempo da MA57).
+- **Exige `ulimit -s unlimited`.**
+- Rodada GPU da tabela em andamento; decisão sobre o resto e a CPU-CG marcada para qui 10/12 à tarde.
+
 Leia antes de começar:
 - `docs/PLANO.md`: estado atual, decisões, testes, pendências, armadilhas e cronograma. É a fonte da verdade do andamento.
 - `docs/Proposta.pdf`: a proposta FAPESP (objetivos, cronograma de 12 meses, critérios de validação).
