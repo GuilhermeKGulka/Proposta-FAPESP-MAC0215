@@ -77,7 +77,11 @@ def main():
             gm = gr[gr["modo"] == modo]
             if gm.empty:
                 continue
-            x = gm.iloc[-1]
+            x = gm.iloc[-1].copy()
+            # ierr /= 0: o algencan aborta antes de definir istop (lixo);
+            # -97 = H_L + rho J^T J nao cabe em hlnnzmax (evalhal)
+            if x["status"] == "ok" and x["ierr"] != 0:
+                x["status"] = "JtJ_nao_cabe" if x["ierr"] == -97 else f"ierr{int(x['ierr'])}"
             r[f"{modo}_status"] = x["status"]
             if x["status"] == "ok":
                 for k in ["n", "mp", "istop", "ierr", "f", "csupn", "nlpsupn", "t_solve",
