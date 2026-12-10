@@ -8,6 +8,10 @@
 # Para cada problema da lista (NOME ou NOME:PARAM=valor): compila uma vez com o
 # preset <PRESET>-medicao e roda os modos de MODOS (padrao "gpu cpu"), uma vez
 # cada, sem aquecimento.
+#   - modos: cpu, gpu (Algencan-CG) e ma57 (Algencan 4.0.0 original, com
+#     Newton-KKT; exige a HSL compilada, PLANO 7.6; BLAS com 1 thread)
+#   - BUILD: diretorio do build (padrao build/<PRESET>-medicao); use outro para
+#     rodar em paralelo com uma rodada em andamento
 #   - LIMITE (s) de tempo de parede por execucao; padrao 0 = sem limite
 #   - pilha sem limite (ulimit -s unlimited): o evalhal usa vetores automaticos
 #     do tamanho da Hessiana
@@ -21,8 +25,10 @@ MAQUINA=${MAQUINA:-$PRESET}
 MODOS=${MODOS:-gpu cpu}
 LIMITE=${LIMITE:-0}
 P=${PRESET}-medicao
-B=build/$P
+B=${BUILD:-build/$P}
 OUT=resultados
+ALVOS=$(for m in $MODOS; do printf "algencan_%s " "$m"; done)
+export OPENBLAS_NUM_THREADS=1
 CSV=$OUT/$MAQUINA.csv
 DONE=$OUT/$MAQUINA.done
 [ -z "${CUTEST:-}" ] && { echo "rode: source ../env_cutest.sh"; exit 1; }
@@ -42,7 +48,7 @@ if [ ! -f "$AMB" ]; then
     echo "memoria: $(free -g | awk '/Mem:/ {print $2 " GB"}')"
     echo "gfortran: $(gfortran --version | head -1)"
     (rocm-smi --showproductname 2>/dev/null | grep -i "card series") || nvidia-smi -L 2>/dev/null
-    echo "preset: $P, MODOS=$MODOS, LIMITE=${LIMITE}s (0 = sem limite), sem aceleracao Newton-KKT"
+    echo "preset: $P, MODOS=$MODOS, LIMITE=${LIMITE}s (0 = sem limite); cpu/gpu sem aceleracao Newton-KKT, ma57 com"
   } > "$AMB"
 fi
 
@@ -75,8 +81,8 @@ for prob in $(grep -v '^#' "$LISTA"); do
   ROT=${ROTCSV//[:=+]/_}
   grep -qxF "$MODOS $prob" "$DONE" && continue
   echo "===== $prob  ($(date '+%d/%m %H:%M'))"
-  if ! cmake --preset "$P" -DPROBLEM="$prob" > "$B/logs/${ROT}_build.log" 2>&1 || \
-     ! cmake --build --preset "$P" --target algencan_cpu algencan_gpu >> "$B/logs/${ROT}_build.log" 2>&1; then
+  if ! cmake --preset "$P" -B "$B" -DPROBLEM="$prob" > "$B/logs/${ROT}_build.log" 2>&1 || \
+     ! cmake --build "$B" --target $ALVOS >> "$B/logs/${ROT}_build.log" 2>&1; then
     echo "   falhou compilar (ver $B/logs/${ROT}_build.log)"
     echo "$MAQUINA,$ROTCSV,-,falhou_compilar," >> "$CSV"
   else

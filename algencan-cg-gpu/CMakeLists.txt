@@ -256,6 +256,25 @@ if(CUTEST_ENABLED)
     target_link_libraries(algencan_gpu PRIVATE algencan_gpu_lib ${CUTEST_LIB})
     target_compile_definitions(algencan_gpu PRIVATE ${TIMING_DEF})
   endif()
+
+  # referencia: o mesmo driver ligado ao Algencan 4.0.0 original com MA57. So existe
+  # se a libalgencan.a e a libhsl.a ja tiverem sido compiladas (PLANO 7.6); a HSL
+  # nao vai para o git.
+  set(ALGENCAN_REF_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../algencan-4.0.0/algencan-4.0.0/sources"
+      CACHE PATH "fontes compilados do Algencan 4.0.0 original (com MA57)")
+  if(EXISTS "${ALGENCAN_REF_DIR}/algencan/lib/libalgencan.a" AND
+     EXISTS "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a")
+    find_library(REF_BLAS_LIB NAMES blas openblas
+                 HINTS "${ALGENCAN_REF_DIR}/blas/lib" REQUIRED)
+    add_executable(algencan_ma57 cutest/algencanma.f90 ${DECODED_SRCS})
+    target_include_directories(algencan_ma57 PRIVATE "${CUTEST_MOD_DIR}"
+                               "${ALGENCAN_REF_DIR}/algencan/inc")
+    set_target_properties(algencan_ma57 PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/ma57)
+    target_link_libraries(algencan_ma57 PRIVATE "${ALGENCAN_REF_DIR}/algencan/lib/libalgencan.a"
+                          ${CUTEST_LIB} "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a" ${REF_BLAS_LIB})
+    target_compile_definitions(algencan_ma57 PRIVATE ALGENCAN_REF ${TIMING_DEF})
+    message(STATUS "Algencan-CG: referencia MA57 ligada (algencan_ma57)")
+  endif()
 endif()
 
 # ---- resumo -------------------------------------------------------------------

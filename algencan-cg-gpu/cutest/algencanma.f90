@@ -7,9 +7,12 @@ program algencama
   ! com tres mudancas (../CHANGELOG.md): hlnnzmax finito, calculado da estrutura
   ! do Jacobiano (a GPU aloca tudo uma vez com essa capacidade); tempo de parede
   ! da chamada ao algencan; medicao.txt sob GENCAN_TIMING.
+  ! Com ALGENCAN_REF, o mesmo driver e ligado ao Algencan 4.0.0 original (MA57,
+  ! executavel algencan_ma57): hlnnzmax volta a huge( 1 ), como no original, e os
+  ! contadores do lssit saem zerados no medicao.txt.
   use bmalgencan, only: algencan
   use iso_c_binding, only: c_ptr, c_loc, c_f_pointer
-#ifdef GENCAN_TIMING
+#if defined(GENCAN_TIMING) && !defined(ALGENCAN_REF)
   use lssit, only: tm_tcg, tm_tprep, tm_tinit, tm_itcg, tm_ncg, tm_nprep, tm_nnzh, &
                    tm_nnzface, tm_nface, tm_memgpu, tm_memdev
 #endif
@@ -38,6 +41,11 @@ program algencama
   integer(kind=8) :: hlest,wc0,wc1,wrate
   real(kind=8) :: wsolve
   integer, allocatable :: jpvar(:),jpcon(:),jplen(:)
+#if defined(GENCAN_TIMING) && defined(ALGENCAN_REF)
+  real(kind=8), parameter :: tm_tcg = 0.0d0, tm_tprep = 0.0d0, tm_tinit = 0.0d0
+  integer(kind=8), parameter :: tm_itcg = 0, tm_ncg = 0, tm_nprep = 0, tm_nnzh = 0, &
+       tm_nnzface = 0, tm_nface = 0, tm_memgpu = 0, tm_memdev = 0
+#endif
 
   ! LOCAL ARRAYS
   character(len=10) :: pname
@@ -240,6 +248,9 @@ program algencama
   end do
 
   hlnnzmax = int( min( hlest, int( hlnnzcap, 8 ) ) )
+#ifdef ALGENCAN_REF
+  hlnnzmax = huge( 1 )
+#endif
 
   write(*,*) 'algencan-cg-gpu: nnz(H_L) = ',nnzh,' estimate with J^T J = ',hlest,' hlnnzmax = ',hlnnzmax
 

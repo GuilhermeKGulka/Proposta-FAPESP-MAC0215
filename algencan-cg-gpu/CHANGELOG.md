@@ -66,3 +66,27 @@
 É sensibilidade a arredondamento, não bug.
 
 **Timeouts.** No LISWET11, o ρ chega a 5e8 e cada subproblema esgota as 5000 iterações do Gencan. É o mal-condicionamento de `H_L + ρJᵀJ` para o CG, que vale igualmente para a CPU e a GPU.
+
+## 2026-12-10 — referência MA57 local (`algencan_ma57`)
+
+- **`cutest/algencanma.f90`:** com a macro `ALGENCAN_REF`, o mesmo driver é ligado ao Algencan 4.0.0 original (MA57 + Newton-KKT):
+  - `hlnnzmax` volta a `huge(1)`, como no original. A estimativa continua sendo impressa e gravada no `medicao.txt`;
+  - os contadores do `lssit` saem zerados no `medicao.txt`, que mantém o mesmo formato.
+
+  Sem a macro, nada muda para `algencan_cpu`/`algencan_gpu`: o HS10 deu a mesma saída de antes.
+- **CMake:** o alvo `algencan_ma57` só existe se `ALGENCAN_REF_DIR` (padrão `../algencan-4.0.0/algencan-4.0.0/sources`) tiver a `libalgencan.a` e a `libhsl.a` compiladas (PLANO §7.6). A HSL não vai para o git.
+- **`run-medicao.sh`:**
+  - novo modo `ma57`;
+  - compila só os alvos de `MODOS`;
+  - `BUILD=<dir>` permite rodar em paralelo com outra rodada;
+  - `OPENBLAS_NUM_THREADS=1`.
+- **Validação (AMD):**
+
+| Problema | `f` | Iterações externas | Tempo local MA57 (s) | Tempo na tabela (s) |
+|---|---|---|---|---|
+| HS10 | igual à `table-nlp.txt` (todos os campos idênticos) | 13 | — | — |
+| PRIMAL2 | igual à tabela | 3 | 0,28 | 0,62 |
+| TABLE8 | igual à tabela | 3 | 0,05 | 0,29 |
+| ORTHRGDS | difere em 1e-10 (outra BLAS) | 10 | 0,40 | 0,73 |
+
+O tempo local é o de parede, nesta máquina. O da tabela é tempo de CPU, medido em outra máquina.
