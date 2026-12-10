@@ -471,7 +471,25 @@ Pendências:
    - (b) reduzir o `LIMITE` do resto.
 2. **Rodada CPU-CG:** `MODOS=cpu`, com outro `MAQUINA` ou no mesmo CSV. Só depois que a GPU liberar a máquina, para não contaminar os tempos.
 3. **Profiling do Algencan inteiro** em 3 problemas: um que a GPU ganha, um dominado pelas avaliações e um com muitas iterações externas. Ferramentas: `rocprofv3 --kernel-trace --hip-runtime-trace` e `perf record`. Só com a máquina livre.
-4. **MA57 local**, quando a HSL liberar o download: compilar o `algencan-4.0.0` original na mesma máquina, como referência justa de tempo (a tabela é de outra máquina e mede tempo de CPU).
+4. **MA57 local.**
+   - **[FEITO 10/12/2026]** Setup e validação no HS10. A saída do Algencan 4.0.0 + MA57 local é **idêntica à da `table-nlp.txt`** em `f`, `csupn`, `nlpsupn`, iterações externas e internas (13/47), Newton-KKT (14/60) e todos os contadores.
+   - **Licença:** nada da HSL vai para o git (`.gitignore`, commit `77528bf`).
+   - **Passos** (só o pacote **HSL_MA57**, `hsl_ma57-5.3.2.tar.gz`, na raiz do repositório; o `ma57-3.11.3` F77 não basta, porque o `lss.f90` usa a interface F90):
+     ```bash
+     A=algencan-4.0.0/algencan-4.0.0
+     # copiar src/{ddeps.f,ddeps90.f90,hsl_ma57d.f90,fakemetis.f} do tarball para $A/sources/hsl/
+     cd $A/sources/hsl && mkdir -p lib inc
+     gfortran -O3 -c fakemetis.f ddeps.f ddeps90.f90 hsl_ma57d.f90
+     ar rcs lib/libhsl.a fakemetis.o ddeps.o ddeps90.o hsl_ma57d.o && mv hsl_ma57_double.mod inc/ && rm -f *.o *.mod
+     # BLAS: OpenBLAS serial do sistema
+     mkdir -p ../blas/lib && ln -sf /lib64/libopenblas.so.0 ../blas/lib/libblas.so
+     cd ../.. && FC=gfortran FFLAGS=-O3 HSLSRC=$PWD/sources/hsl make -C sources/algencan all
+     # problema: sifdecoder + gfortran -c {ELFUN,GROUP,RANGE[,EXTER]}.f
+     # depois: algencanma-forcutest.f90 (-I sources/algencan/inc)
+     # link: -lalgencan -lcutest -lhsl -lblas
+     ```
+     Rodar com `ulimit -s unlimited` e `OPENBLAS_NUM_THREADS=1`. O HS10 está em `algencan-cg-gpu/build/ma57-ref/HS10/`.
+   - **Próximo [ABERTO]:** uma rodada da MA57 na mesma máquina, como referência justa de tempo (a tabela é de outra máquina e mede tempo de CPU). Para isso é preciso uma cópia do driver com tempo de parede e `medicao.txt`, e um modo `ma57` no `run-medicao.sh`. Só depois da rodada GPU.
 5. **Análise final, tabelas e gráficos** (qui 10/12 à noite): `nnz` de `H_L + ρJᵀJ` (o `hlest` e o `nnzh` já estão no CSV), a razão de tempo pelo `nnz` e a lista do que não terminou.
 6. **Investigar** (sem prazo):
    - HYDROELM e OPTCTRL6, que não convergem sem Newton-KKT;
