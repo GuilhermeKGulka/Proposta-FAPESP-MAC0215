@@ -28,5 +28,26 @@ algencan-cg-gpu/build*
 # metadados do macOS que vieram no pacote do Algencan 4.0.0
 ._*
 
+# HSL (MA57): licenca pessoal academica, nao versionar
+ma57-*.tar.gz
+hsl_ma57-*.tar.gz
+hsl/
+algencan-4.0.0/algencan-4.0.0/sources/hsl/*
+!algencan-4.0.0/algencan-4.0.0/sources/hsl/Makefile
+!algencan-4.0.0/algencan-4.0.0/sources/hsl/README.hsl
+# BLAS e artefatos do build do Algencan 4.0.0 de referencia
+algencan-4.0.0/algencan-4.0.0/sources/blas/*
+!algencan-4.0.0/algencan-4.0.0/sources/blas/Makefile
+!algencan-4.0.0/algencan-4.0.0/sources/blas/README.blas
+algencan-4.0.0/algencan-4.0.0/bin/
+algencan-4.0.0/algencan-4.0.0/sources/algencan/*.o
+algencan-4.0.0/algencan-4.0.0/sources/algencan/*.mod
+algencan-4.0.0/algencan-4.0.0/sources/algencan/lib/
+algencan-4.0.0/algencan-4.0.0/sources/algencan/inc/
+algencan-4.0.0/algencan-4.0.0/sources/interfaces/cutest/*.o
+algencan-4.0.0/algencan-4.0.0/sources/interfaces/cutest/*.f
+algencan-4.0.0/algencan-4.0.0/sources/interfaces/cutest/OUTSDIF.d
+__pycache__/
+
 # proposta FAPESP (nao versionar)
 docs/Proposta.pdf
