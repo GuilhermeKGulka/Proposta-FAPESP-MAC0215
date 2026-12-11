@@ -24,15 +24,21 @@ Iniciação científica FAPESP (IME-USP, orientador Ernesto G. Birgin). Implemen
 - Esperam a conversa com o orientador (PLANO §7.5): o argumento `usegpu`, o aviso de estrutura fixa e a troca do `coo2csr` in-place por contagem. A versão com o `coo2csr` está no branch `fase6-coo2csr`.
 - Próxima etapa provável: a medição justa (PLANO §7.2) e as decisões do §7.3. **Pergunte ao usuário antes de começar.**
 
-**Desde 08/12/2026: Algencan-CG** (`algencan-cg-gpu/`, PLANO §5.13–14, §6 e §7.6).
-- É o Algencan 4.0.0 com o nosso Gencan-CG no subproblema, sem MA57 e sem a aceleração Newton-KKT.
+**Desde 08/12/2026: Algencan-CG** (`algencan-cg-gpu/`, PLANO §5.13–14, §6 e §7.6). A descrição completa da implementação atual está em `docs/ALGENCAN_GPU.md`.
+- É o Algencan 4.0.0 com o nosso Gencan-CG no subproblema. A aceleração Newton-KKT (MA57) é a do original, e a **HSL é obrigatória**. Ela fica em `algencan-4.0.0/.../sources/hsl/` e nunca vai para o git.
+- **`JᵀJ` nunca é montado.** O `evalhal`/`evalhsqf` entregam só `H_L` e passam o J ativo e o ρ ao `lssit` (modo não comprimido). O produto é `H_L v + ρ Jᵀ(J v)`: 3 SpMV na GPU.
+- Desde 11/12/2026 há uma versão só. Saíram as macros `ALGENCAN_NEWTKKT`/`ALGENCAN_JTJV` e os alvos `*nk*`/`*jv*`. Os alvos são `algencan_cpu`, `algencan_gpu` e `algencan_ma57` (o original, para referência).
 - Os fontes do Gencan vêm de `gencan-cg-standalone-gpu/sources/`, e as mudanças estão em `algencan-cg-gpu/CHANGELOG.md`.
 - **Scripts:**
-  - `run-medicao.sh <lista>` (variáveis `PRESET`, `MAQUINA`, `MODOS`, `LIMITE`; retomável);
+  - `run-medicao.sh <lista>` (variáveis `PRESET`, `MAQUINA`, `MODOS`, `LIMITE`, `BUILD`; retomável);
+  - `fecha_rodada.sh <MAQUINA> <pasta>` (arquiva em `resultados/rodadas/` e regenera as análises);
+  - `tabela_mestra.py`;
   - `analise.py resultados/<MAQUINA>.csv`.
-- **Listas:** `validacao.txt` (22 problemas) e `lista_tabela.txt` (733, por tempo da MA57).
+- **Resultados:** uma pasta por rodada em `resultados/rodadas/`, com o índice em `resultados/README.md`.
+- **Listas:** `validacao.txt` (22), `validacao_limpeza.txt` (12), `lista_tabela.txt` (733, por tempo da MA57) e `lista_gpunkjv.txt` (376, Algencan ≥ 0,1 s).
 - **Exige `ulimit -s unlimited`.**
-- Rodada GPU da tabela em andamento; decisão sobre o resto e a CPU-CG marcada para qui 10/12 à tarde.
+- **Nunca edite fontes (`sources/` dos dois diretórios), o CMake ou o `run-medicao.sh` com uma rodada ativa:** cada problema recompila.
+- **[ABERTO]** O CG na GPU não é determinístico entre execuções quando há J (suspeita: o SpMV do hipSPARSE). Por isso, para validar refatorações, compare a CPU.
 
 Leia antes de começar:
 - `docs/PLANO.md`: estado atual, decisões, testes, pendências, armadilhas e cronograma. É a fonte da verdade do andamento.

@@ -1,4 +1,6 @@
-# Algencan com Gencan-CG na GPU: funções e kernels
+# Algencan com Gencan-CG na GPU: funções e kernels (registro de 11/12/2026)
+
+> **Registro histórico.** Este documento foi escrito durante a passagem para o produto sem montar JᵀJ, quando ainda existiam as macros `ALGENCAN_NEWTKKT` e `ALGENCAN_JTJV` e as variantes `gpunk`/`gpunkjv`. A descrição da implementação atual está em `docs/ALGENCAN_GPU.md`.
 
 Este documento descreve, rotina por rotina, o que roda em cada lugar em três níveis:
 - **matemático:** o que a rotina calcula;

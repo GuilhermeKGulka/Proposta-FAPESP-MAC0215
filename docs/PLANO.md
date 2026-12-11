@@ -2,8 +2,14 @@
 
 > Documento de migração de contexto. Resume o estado do projeto, decisões, código, pendências e próximos passos.
 > Itens marcados **[NÃO VERIFICADO]** foram escritos mas ainda não compilados/rodados. Itens **[ABERTO]** dependem de informação ou decisão pendente.
-> Última atualização: 09/12/2026.
+> Última atualização: 11/12/2026.
 >
+> **Estado em 11/12/2026:**
+> - O Algencan-GPU tem **uma versão só** (§5.15): Newton-KKT do original (MA57, HSL obrigatória) e o subproblema no Gencan-CG com `JᵀJ` nunca montado (`H_L v + ρJᵀ(Jv)`). A descrição está em `docs/ALGENCAN_GPU.md`.
+> - As rodadas `gnj` (GPU, 155 de 376) e `cnj` (CPU, 95 de 376) foram pausadas a pedido em 11/12 às 05:54 e arquivadas em `algencan-cg-gpu/resultados/rodadas/` (§6).
+> - Pendências em §7.7.
+>
+> **Estado anterior (09/12/2026), mantido como registro:**
 > **Estado em 09/12/2026:**
 > - O Gencan-CG (CPU e GPU) foi integrado ao **Algencan 4.0.0** (`algencan-cg-gpu/`, §5.13).
 > - A validação CPU × GPU em 22 problemas foi feita (§6).
@@ -201,6 +207,14 @@ cutestma_gpu : sources/cutestma_gpu.f90 + ${DECODED_SRCS} + ${CUTEST_LIB}  (liga
     - Ordem: GPU primeiro em todos, depois a CPU-CG, depois a MA57 local (o usuário já pediu acesso à HSL).
     - Uma execução por modo, com `LIMITE=1800` s de parede por execução (decidido em 08/12, depois de a validação mostrar timeouts de 10 min).
     - Profiling (rocprofv3 + perf) em 3 problemas representativos.
+15. **Algencan-GPU, versão única (11/12/2026; substitui, no item 13, "Sem MA57", "Hessiana do subproblema" e "`hlnnzmax` finito"):**
+    - **Newton-KKT sempre ligado,** como no original: `lss.f90` e `newtkkt.f90` do 4.0.0, sem cópia. A HSL é obrigatória no CMake.
+    - **`JᵀJ` nunca montado.** O `evalhal` e o `evalhsqf` entregam só `H_L` e copiam o J ativo e o ρ para o `lssit` (modo não comprimido do `lssit` de referência). O `gencan.f90` não muda.
+    - Motivo: o `gprof` no HUESTIS mostrou ~70% do tempo montando `JᵀJ` (`collapse`, `evalhal`, `removenull`).
+    - **GPU:** J e Jᵀ em CSR com os índices originais. A face entra por `ifr` e dois kernels (`k_face_scatter`, `k_face_gather_axpy`), sem compactar J. O produto são 3 SpMV.
+    - **Efeito colateral aceito:** o pré-condicionador passa a incluir ρ·diag(JᵀJ).
+    - `hlnnzmax = nnz(H_L)`.
+    - Saíram as macros `ALGENCAN_NEWTKKT`/`ALGENCAN_JTJV`, os alvos `*nk*`/`*jv*`, `avoidhal`/`nmin` e `collapse`/`removenull`. Os alvos são `algencan_cpu`, `algencan_gpu` e `algencan_ma57`.
 
 ---
 
@@ -361,6 +375,26 @@ A CPU sozinha muda de trajetória: é arredondamento, não bug. Nos timeouts, o 
 
 - **Mais lentos que terminaram:** ACOPP300 (1432 s), RDW2D52F (1301 s, n = 130050), SSNLBEAM, LEUVEN1, FERRISDC. São dezenas de milhares de iterações internas.
 
+**Algencan-GPU com Newton-KKT e `JᵀJ` sem montar (11/12/2026).**
+- Rodadas: `gnj` (GPU) e `cnj` (CPU, mesmo algoritmo), na `lista_gpunkjv.txt` (376 problemas com Algencan ≥ 0,1 s, do mais pesado para o mais leve), com limite de 120 s. Ficam em `algencan-cg-gpu/resultados/rodadas/2026-12-11_{gpu,cpu}-nk-jv`. Foram pausadas com 155 e 95 problemas. Índice de todas as rodadas em `resultados/README.md`; tabela consolidada em `resultados/tabela_mestra.csv`.
+
+| GPU contra o Algencan 4.0.0 (MA57) | |
+|---|---|
+| Problemas rodados pela GPU | 155 (Algencan de 1523 s a 4 s) |
+| A GPU terminou em 120 s | 93; 62 estouraram o limite |
+| KKT nos dois | 64. A GPU foi mais rápida em 40, com razão Algencan/GPU de 1,22 na mediana e 1,50 na média geométrica |
+
+Exemplos: EIGENB2 (703 s no Algencan, 49 s na GPU), TRO41X9 (268 s e 2,6 s), MSS2 (330 s e 46 s), A2NNDNIL (264 s e 42 s), EIGENC2 (120 s e 13 s). DIXCHLNV chega a KKT na GPU (79 s) e não no Algencan (211 s).
+
+| GPU contra CPU, mesmo algoritmo | |
+|---|---|
+| KKT nos dois | 35 problemas. A GPU foi mais rápida em 28, com razão CPU/GPU de 1,31 na mediana e 1,29 na média geométrica |
+| Só a GPU terminou em 120 s | 11 problemas |
+| Só a CPU terminou em 120 s | 0 problemas |
+
+- BRITGAS é a exceção: CPU 2,8 s, GPU 75 s. Trajetórias diferentes **[ABERTO]**.
+- **Validação da versão única** (`rodadas/2026-12-11_validacao-limpeza`, 12 problemas): `algencan_cpu` deu 12/12 idênticos às rodadas arquivadas. `algencan_gpu` deu 8/12. Os 4 restantes variam também entre execuções do mesmo binário (A2ESSNDL, 4 execuções: 24, 24, 22 e 21 iterações internas). **O CG na GPU com J não é determinístico (§7.7).**
+
 ---
 
 ## 7. Pendências e próximos passos (ordem sugerida)
@@ -495,6 +529,16 @@ Pendências:
    - HYDROELM e OPTCTRL6, que não convergem sem Newton-KKT;
    - as famílias LISWET e MPC: ρ enorme e CG no limite de iterações. Candidatos: precondicionador melhor, ou limitar o ρ.
 
+### 7.7 Algencan-GPU depois de 11/12/2026
+
+1. **[ABERTO] Não determinismo do CG na GPU com J.** Confirmar se vem do SpMV do hipSPARSE (`HS_SPMV_ALG_DEFAULT`) nas linhas longas de Jᵀ. Testar `SpMV_preprocess` para J e Jᵀ, ou um algoritmo CSR determinístico (por exemplo, `HIPSPARSE_SPMV_CSR_ALG1`), e repetir A2ESSNDL várias vezes. Enquanto isso, validação de refatorações só pela CPU.
+2. **[ABERTO] Retomar as rodadas pausadas** com os alvos novos (`MODOS="gpu cpu"`, que são os mesmos algoritmos de `gnj`/`cnj`): faltam 221 problemas na GPU e 281 na CPU da `lista_gpunkjv.txt`. Também falta decidir o limite para os mais pesados, em que 120 s não decide a comparação.
+3. **[NÃO VERIFICADO]** Controle de somas invertidas nas divergências CPU × GPU: C-RELOAD, DEGTRIDL, JANNSON3, BRITGAS.
+4. **[ABERTO]** Escolha automática CPU/GPU por tamanho (`usegpu`, PLANO §7.5). Abaixo de ~10⁵ entradas por produto, a CPU ganha.
+5. **[ABERTO]** Pré-condicionador com ρ grande. É o limite estrutural do CG dentro do Lagrangiano aumentado. O termo ρ·diag(JᵀJ) ajuda em uns problemas e atrapalha em outros (OPTCTRL6 piorou).
+6. **[ABERTO]** Fundir os kernels pequenos do produto (`face_scatter` com `update_p`, `gather_axpy` com `dots1`) ou usar grafos HIP, para reduzir a latência de ~50 µs por iteração do CG.
+7. Próximo cenário da proposta: **secante estruturada** (`truehp = .false.`, `applyhapp`), reaproveitando o J já na GPU.
+
 #### Documentação e changelog (redução da dívida cognitiva)
 
 - `docs/CHANGELOG_GPU.md` (a criar **na fase 6**): registra, mudança por mudança, a diferença entre o Gencan de referência (`gencan-cg-standalone/`) e o Gencan GPU. Para cada mudança: arquivo/rotina, o que mudou, por quê e como foi validada.
@@ -522,6 +566,9 @@ Pendências:
 13. **Algencan com `ierr ≠ 0`:** o `istop` não é definido e vem com lixo (por exemplo 1,7e9). O `analise.py` classifica pelo `ierr`, e `-97` vira `JtJ_nao_cabe`.
 14. **`sort -g` no locale pt_BR** usa vírgula decimal e ordena errado números com ponto. Use `LC_ALL=C sort`.
 15. **A `table-nlp.txt` escreve expoentes de 3 dígitos sem a letra** (`1.3-184`). Para ler, use `real_fortran()` em `analise.py`.
+16. **Nunca edite fontes, CMake ou `run-medicao.sh` com uma rodada ativa.** Cada problema recompila a partir dos fontes, e o bash lê o script aos poucos. Em 10/12, 62 problemas falharam ao compilar por isso.
+17. **`pkill -f <padrão>` mata o próprio shell** se o padrão aparecer no comando. Mate por PID (`ps aux | grep "[r]un-medicao"`).
+18. **O CG na GPU com J não é determinístico entre execuções** (§7.7). Uma divergência CPU × GPU nesses problemas não é necessariamente bug, e uma refatoração se valida pela CPU.
 
 ---
 
