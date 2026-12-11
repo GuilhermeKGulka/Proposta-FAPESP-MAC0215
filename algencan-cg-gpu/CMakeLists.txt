@@ -300,6 +300,22 @@ if(CUTEST_ENABLED)
     target_compile_definitions(algencan_ma57 PRIVATE ALGENCAN_REF ${TIMING_DEF})
     message(STATUS "Algencan-CG: referencia MA57 ligada (algencan_ma57)")
 
+    # Algencan-CG CPU com Newton-KKT e J^T J sem montar: o par de CPU do
+    # algencan_gpunkjv (mesmo algoritmo, CG na CPU)
+    add_library(algencan_cpunkjv_lib STATIC ${GENCAN_SRCS} sources/memev.f90
+                "${ALGENCAN_REF_DIR}/algencan/lss.f90" "${ALGENCAN_REF_DIR}/algencan/newtkkt.f90"
+                sources/feasgencan.f90 sources/algencan.f90)
+    target_compile_definitions(algencan_cpunkjv_lib PRIVATE ALGENCAN_NEWTKKT ALGENCAN_JTJV ${TIMING_DEF})
+    set_target_properties(algencan_cpunkjv_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpunkjv)
+    target_include_directories(algencan_cpunkjv_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/cpunkjv
+                               PRIVATE "${ALGENCAN_REF_DIR}/hsl/inc")
+    target_link_libraries(algencan_cpunkjv_lib PUBLIC "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a" ${REF_BLAS_LIB})
+    add_executable(algencan_cpunkjv cutest/algencanma.f90 ${DECODED_SRCS})
+    target_include_directories(algencan_cpunkjv PRIVATE "${CUTEST_MOD_DIR}")
+    set_target_properties(algencan_cpunkjv PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpunkjv_exe)
+    target_link_libraries(algencan_cpunkjv PRIVATE algencan_cpunkjv_lib ${CUTEST_LIB})
+    target_compile_definitions(algencan_cpunkjv PRIVATE ALGENCAN_JTJV ${TIMING_DEF})
+
     # Algencan-CG GPU com a aceleracao Newton-KKT do original (lss.f90 e
     # newtkkt.f90 do 4.0.0, MA57): igual a referencia exceto o subproblema (CG)
     if(GPU_ENABLED)

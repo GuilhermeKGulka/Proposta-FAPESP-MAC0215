@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Algencan com Gencan-CG na GPU × Algencan 4.0</title>
+<meta name="claude:search" content="Memorando de pesquisa: o Algencan 4.0 de referência, com aceleração Newton-KKT, comparado ao mesmo Algencan com o subproblema resolvido por gradiente conjugado em GPU. Tabela por tempo do Algencan, decomposição do tempo, a montagem explícita de JᵀJ, o produto JᵀJv sem montar, projeções e pauta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: memorando de pesquisa, sobrio, para o orientador
+   IDEA: relatorio tecnico impresso, uma coluna, tabelas cuidadas
+   PICTURE: tabela Algencan x GPU por tempo do Algencan, logo apos o resumo
+   COLOUR and TYPE: tinta escura sobre branco, um azul de destaque; IBM Plex
+   LAYOUT: conclusao, comparacao principal, onde vai o tempo, JtJ, projecoes, secundario, pauta */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfbfa,#14171d);--fg:light-dark(#1c2230,#e4e7ee);--muted:light-dark(#5b6475,#9aa3b2);
+  --rule:light-dark(#dde1e8,#2c323d);--accent:light-dark(#1f5fae,#7fb0ec);--panel:light-dark(#f1f3f6,#1c2028);
+  --good:light-dark(#1d7a4a,#5cc48d);--warn:light-dark(#a35a00,#e0a050);--bad:light-dark(#b3261e,#f08a80);
+  --f-d:"IBM Plex Serif",Georgia,serif;--f-b:"IBM Plex Sans",system-ui,sans-serif;--f-m:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--f-b);overflow-x:clip;padding:2.5rem max(16px,4vw) 4rem}
+main{max-width:52rem;margin:0 auto;display:flex;flex-direction:column;gap:2.6rem}
+section{display:flex;flex-direction:column;gap:.9rem}
+h1,h2{font-family:var(--f-d);font-weight:600;text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(1.6rem,4vw,2.1rem)}
+h2{font-size:1.4rem;padding-top:.6rem;border-top:1px solid var(--rule)}
+h3{font-size:1.05rem;margin:.4rem 0 0}
+p,ul,ol{margin:0;max-width:68ch}ul,ol{padding-left:1.3rem}li+li{margin-top:.35rem}
+code{font-family:var(--f-m);font-size:.86em;background:var(--panel);padding:.05em .3em;border-radius:3px;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:.92rem;display:flex;flex-wrap:wrap;gap:.3rem 1.2rem}
+.lead{font-size:1.08rem}
+.status{border-left:3px solid var(--warn);background:var(--panel);padding:.7rem 1rem;border-radius:0 4px 4px 0;font-size:.94rem}
+.nav{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.9rem}.nav a{color:var(--accent)}
+.tbl{overflow-x:auto;border:1px solid var(--rule);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:.42rem .65rem;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{font-weight:600;background:var(--panel);color:var(--muted);font-size:.8rem}
+td:first-child,th:first-child,td.l,th.l{text-align:left}
+td.w{white-space:normal;min-width:14rem}
+tr:last-child td{border-bottom:0}
+.alta{max-height:70vh;overflow:auto}
+.alta th{position:sticky;top:0;z-index:1}
+.up{color:var(--good);font-weight:600}.down{color:var(--bad);font-weight:600}.na{color:var(--muted)}
+.note{color:var(--muted);font-size:.88rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem}
+.kpi{border-top:2px solid var(--fg);padding-top:.4rem}
+.kpi b{display:block;font-family:var(--f-d);font-size:1.9rem;line-height:1.1}
+.kpi span{color:var(--muted);font-size:.86rem}
+.dois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem}
+.caixa{border:1px solid var(--rule);border-radius:4px;padding:.8rem 1rem;display:flex;flex-direction:column;gap:.5rem}
+.caixa h3{margin:0}
+.item{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:.3rem 1rem;padding:.8rem 0;border-bottom:1px solid var(--rule)}
+.item:last-child{border-bottom:0}
+.tag{font-family:var(--f-m);font-size:.74rem;align-self:start;justify-self:start;padding:.12rem .45rem;border-radius:3px;border:1px solid currentColor}
+.tag.inf{color:var(--accent)}.tag.dec{color:var(--warn)}
+details{border:1px solid var(--rule);border-radius:4px;padding:.6rem 1rem}
+details[open]{display:flex;flex-direction:column;gap:.8rem}
+summary{cursor:pointer;font-weight:600}
+.eq{font-family:var(--f-m);font-size:.92rem;background:var(--panel);padding:.6rem 1rem;border-radius:4px;overflow-x:auto}
+@media(max-width:600px){.item{grid-template-columns:1fr}table{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+
+<header style="display:flex;flex-direction:column;gap:.7rem">
+  <h1>Sem montar JᵀJ, o Algencan com CG na GPU passa a ganhar do Algencan em parte dos problemas difíceis</h1>
+  <div class="meta"><span>Reunião de 11/12/2026</span><span>AMD RX 9070 XT · Ryzen 9 7900</span><span>CUTEst, lista da <code>table-nlp.txt</code></span><span>gerada em {{AGORA}}</span></div>
+  <p class="status"><b>Rodadas em andamento.</b> A GPU rodou {{JFEITOS}} de {{JTOTAL}} problemas (todos com Algencan ≥ 0,1 s), do mais pesado para o mais leve, com limite de 120 s. Até agora chegou a problemas em que o Algencan leva {{JREFMIN}} s. A CPU com o mesmo algoritmo roda em paralelo e está em {{CFEITOS}} problemas.</p>
+  <nav class="nav"><a href="#principal">Comparação principal</a><a href="#gpucpu">GPU × CPU</a><a href="#implementacao">Implementação</a><a href="#mudanca">O que mudou</a><a href="#validacao">Validação</a><a href="#antes">Por que era lento</a><a href="#analise">Análise</a><a href="#secundario">Sem aceleração</a><a href="#pauta">Pauta</a></nav>
+</header>
+
+<section>
+  <h2>O que está sendo comparado</h2>
+  <ul>
+    <li><b>Algencan:</b> o Algencan 4.0.0 como foi disponibilizado, com a aceleração Newton-KKT e fatoração no subproblema. Rodado nesta máquina.</li>
+    <li><b>GPU:</b> o mesmo Algencan, com a mesma aceleração Newton-KKT. Só o subproblema muda: o Gencan usa CG na GPU, e o produto é <code>H_L v + ρJᵀ(J v)</code>, sem montar JᵀJ. Alvo <code>algencan_gpunkjv</code>.</li>
+    <li><b>CPU, mesmo algoritmo:</b> idêntica à GPU, com o CG na CPU (<code>algencan_cpunkjv</code>). Serve para separar o ganho do algoritmo do ganho da GPU.</li>
+    <li><b>GPU antes:</b> igual à GPU, mas com <code>H_L + ρJᵀJ</code> montada na CPU a cada iteração. Foi a versão da noite passada (<code>algencan_gpunk</code>).</li>
+  </ul>
+  <div class="kpis">
+    <div class="kpi"><b>{{JGANHA}} de {{JNAMB}}</b><span>problemas em que a GPU é mais rápida que o Algencan (KKT nos dois)</span></div>
+    <div class="kpi"><b>{{JGEO}}×</b><span>tempo da GPU ÷ tempo do Algencan, média geométrica (mediana {{JMED}}×)</span></div>
+    <div class="kpi"><b>{{JKKT}} / {{JKKTREF}}</b><span>problemas com ponto KKT, GPU / Algencan, entre os {{JFEITOS}} rodados</span></div>
+    <div class="kpi"><b>{{JCMPMED}}×</b><span>ganho mediano sobre a GPU antes ({{JCMPG}} de {{JNCMP}} problemas ficaram mais rápidos)</span></div>
+  </div>
+</section>
+
+<section id="principal">
+  <h2>Comparação principal: Algencan × GPU</h2>
+  <p>A tabela vai do problema mais pesado para o mais leve, pelo tempo do Algencan. Na coluna “GPU ÷ Algencan”, valores abaixo de 1 indicam que a GPU foi mais rápida. A cor só aparece quando os dois chegam a KKT, e † marca o lado que terminou sem KKT. A última coluna repete a versão anterior, quando ela rodou, para comparação.</p>
+  <div class="tbl alta"><table>
+    <thead><tr><th>Problema</th><th>Algencan (s)</th><th>GPU (s)</th><th>GPU ÷ Algencan</th><th>CPU, mesmo algoritmo (s)</th><th>GPU antes (s)</th></tr></thead>
+    <tbody>{{T1}}</tbody>
+  </table></div>
+  <h3>Problemas em que a GPU estourou o limite de 120 s ({{JTO}})</h3>
+  <div class="tbl alta"><table>
+    <thead><tr><th>Problema</th><th>Algencan (s)</th><th>GPU (s)</th><th>CPU, mesmo algoritmo (s)</th><th>GPU antes (s)</th></tr></thead>
+    <tbody>{{T2}}</tbody>
+  </table></div>
+  <p class="note">O limite desta rodada (120 s) é menor que o do Algencan (1800 s). Nos problemas em que o Algencan leva mais de 120 s, um estouro aqui não decide a comparação. Vários dos mais pesados terminam sem KKT também no Algencan (<code>istop</code> 2 ou 6).</p>
+</section>
+
+<section id="gpucpu">
+  <h2>GPU × CPU no mesmo algoritmo</h2>
+  <p>Os dois rodam o Algencan com Newton-KKT e o produto sem montar, e o CG roda na GPU ou na CPU. Até agora, em {{GCN}} problemas com KKT nos dois, a GPU foi mais rápida em {{GCG}}, com ganho mediano de {{GCMED}}× (média geométrica {{GCGEO}}×). A CPU terminou e a GPU estourou em {{SOCPU}} problemas, e o contrário aconteceu em {{SOGPU}}.</p>
+  <p class="note">Pela validação de ontem, sem aceleração, a CPU é mais rápida nos problemas pequenos (HUESTIS: 0,05 s × 0,25 s), porque a GPU tem um custo fixo de ~0,2 s por execução e ~50 µs por iteração do CG. A GPU ganha quando cada produto tem trabalho suficiente (DEGTRIDL: 13 s × 114 s).</p>
+</section>
+
+<section id="implementacao">
+  <h2>Processo de implementação</h2>
+  <ol>
+    <li><b>Diagnóstico:</b> pelos contadores de tempo, o tempo fora do CG era 7× o Algencan inteiro nos problemas de matriz densa. O <code>gprof</code> no HUESTIS confirmou cerca de 70% montando JᵀJ.</li>
+    <li><b>Projeto:</b> usar o modo não comprimido que o <code>lssit</code> de referência já tinha (<code>computetruehv</code>: <code>H v + ρ Σ (aⱼᵀv) aⱼ</code>), sem criar uma interface nova. O <code>gencan.f90</code> não muda. Na GPU, J fica com os índices originais e a face entra por dois kernels, sem compactação.</li>
+    <li><b>Implementação:</b>
+      <ul>
+        <li><code>evalhal</code> e <code>evalhsqf</code> entregam só H_L e passam o J ao <code>lssit</code>;</li>
+        <li>no <code>lssit_gpu</code>, J e Jᵀ em CSR, com o padrão refeito só quando muda;</li>
+        <li>kernels <code>k_face_scatter</code> e <code>k_face_gather_axpy</code>;</li>
+        <li>o produto do CG passou de 1 SpMV para 3 SpMV mais 2 kernels.</li>
+      </ul></li>
+    <li><b>Validação:</b> o <code>compare-cpu-ref.sh</code> do Gencan continua com 0 diferenças, e os testes sintéticos passam. A CPU contra a GPU no modo novo foi conferida em 25 problemas (ver abaixo). O HS10 com Newton-KKT dá o mesmo <code>f</code> do Algencan nas duas versões.</li>
+    <li><b>Dois incidentes:</b>
+      <ul>
+        <li>uma rodada em segundo plano recompilou a partir dos fontes durante a edição, e 62 problemas falharam ao compilar. Eles foram retirados e refeitos;</li>
+        <li>a fase de viabilidade ainda montava JᵀJ e abortava. Foi corrigida pelo mesmo caminho.</li>
+      </ul></li>
+  </ol>
+  <div class="tbl"><table>
+    <thead><tr><th>Etapa por iteração do Gencan</th><th>Onde</th><th>Custo</th></tr></thead>
+    <tbody>
+      <tr><td>avaliar f, ∇f, c, J, H_L (CUTEst)</td><td class="l">CPU</td><td class="l">depende do problema</td></tr>
+      <tr><td>copiar J ativo para o <code>lssit</code></td><td class="l">CPU</td><td class="l">O(nnz J); antes, montar JᵀJ: O(Σ kₐ²)</td></tr>
+      <tr><td>pré-condicionador (<code>comphpre</code>)</td><td class="l">CPU</td><td class="l">O(n + nnz J)</td></tr>
+      <tr><td>padrão CSR de H, J, Jᵀ (só quando muda)</td><td class="l">CPU</td><td class="l">O(n + nnz)</td></tr>
+      <tr><td>valores de H_L e J → GPU</td><td class="l">PCIe</td><td class="l">8·(nnz H_L + nnz J) bytes</td></tr>
+      <tr><td>CG inteiro: 3 SpMV, atualizações e reduções</td><td class="l">GPU</td><td class="l">~9 lançamentos e 1 sincronização por iteração do CG</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">A descrição completa de cada rotina e kernel, nos níveis matemático, computacional e de hardware, está em <code>docs/IMPLEMENTACAO_GPU.md</code>.</p>
+</section>
+
+<section id="mudanca">
+  <h2>O que mudou: JᵀJ deixou de ser montado</h2>
+  <p><b>Profiling.</b> No HUESTIS (n = 5000, 2 restrições densas), o <code>gprof</code> mostrou cerca de 70% do tempo na montagem de JᵀJ: <code>collapse</code> 34%, <code>evalhal</code> 19% e <code>removenull</code> 18%. O CG em si ficava com 20%, e as avaliações do CUTEst eram desprezíveis.</p>
+  <ul>
+    <li><b>Algencan (<code>-DALGENCAN_JTJV</code>):</b> o <code>evalhal</code> devolve só <code>H_L</code> e passa ao <code>lssit</code> o J das restrições ativas e o ρ. É o modo não comprimido que o <code>lssit</code> de referência já previa: seu <code>computetruehv</code> faz exatamente <code>H v + ρ Σ (aⱼᵀv) aⱼ</code>. O <code>gencan.f90</code> não muda.</li>
+    <li><b>GPU, sem compactar J na CPU:</b> J e Jᵀ ficam na GPU em CSR, com os índices originais das variáveis. A face entra por dois kernels: um espalha o vetor da face num vetor de tamanho n, e o outro recolhe <code>ρ·Jᵀt</code> de volta. Cada iteração do CG faz 3 produtos esparsos (<code>H_L</code>, <code>J</code>, <code>Jᵀ</code>) e nenhuma cópia para a CPU. A CPU só refaz o padrão de Jᵀ quando a estrutura de J muda, e envia os valores de J uma vez por iteração do Gencan.</li>
+    <li><b>Efeito colateral:</b> o pré-condicionador do <code>lssit</code> passa a incluir <code>ρ·diag(JᵀJ)</code>. Com a matriz montada, esse termo era zero. As iterações mudam por isso: em alguns problemas melhoram (DEGTRIDL), em outros pioram (OPTCTRL6).</li>
+  </ul>
+</section>
+
+<section id="validacao">
+  <h2>Validação: CPU × GPU no modo novo</h2>
+  <p>Os testes rodaram sem Newton-KKT, para isolar o subproblema. Os 13 problemas pequenos da <code>validacao.txt</code> deram resultados idênticos entre CPU e GPU, exceto os dois que já divergiam por arredondamento. A tabela abaixo mostra o regime denso. O <code>compare-cpu-ref.sh</code> do Gencan isolado continua com 0 diferenças.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Problema</th><th>Algencan (s)</th><th>GPU antes, sem acel. (s)</th><th>GPU nova, sem acel. (s)</th><th>CPU nova, sem acel. (s)</th><th>ext. / int. CPU</th><th>ext. / int. GPU</th></tr></thead>
+    <tbody>{{TV}}</tbody>
+  </table></div>
+  <p class="note">PORTSQP, DEGTRIDL e JANNSON3 antes nem rodavam, porque JᵀJ não cabia na memória. Em C-RELOAD, DEGTRIDL e JANNSON3 a CPU e a GPU divergem nas iterações. <b>[NÃO VERIFICADO]</b> se é arredondamento: falta o controle de somas invertidas. Em C-RELOAD os dois lados chegam a pontos KKT diferentes.</p>
+</section>
+
+<section id="antes">
+  <h2>Por que a versão anterior era lenta</h2>
+  <p>Na rodada da noite, a GPU anterior não foi mais rápida em nenhum de {{NAMB}} problemas, com tempo {{GEO}}× o do Algencan em média geométrica. O tempo se dividia em dois regimes:</p>
+  <ul>
+    <li><b>Matriz densa por causa de JᵀJ ({{NDEN}} problemas):</b> o CG ocupava só {{DENCG}}% do tempo, e o resto custava {{DENFORA}}× o Algencan inteiro. É o regime que o produto sem montar resolve.</li>
+    <li><b>Matriz esparsa ({{NESP}} problemas):</b> o CG ocupava {{ESPCG}}% do tempo. Cada iteração do CG custa cerca de 50 µs na GPU, seja n = 90 ou 6905: é latência pura, de lançamento de kernels e sincronização. E o número de iterações é enorme: o LAKES fez 3 milhões; o BRAINPC6, 3700 por iteração do Gencan. Esse regime não muda com o produto sem montar.</li>
+  </ul>
+</section>
+
+<section id="analise">
+  <h2>Análise: vale a pena acelerar o Algencan com GPU?</h2>
+  <ul>
+    <li><b>Tem potencial, e agora há evidência.</b> Nos problemas grandes, a GPU com o algoritmo completo já ganha do Algencan, às vezes por uma ordem de grandeza (ver a tabela principal). O defeito era nosso, de montar JᵀJ, e não da ideia.</li>
+    <li><b>Problemas pequenos não são para a GPU.</b> Ela tem um piso de cerca de 0,2 s por execução (criação do contexto) e cerca de 50 µs por iteração do CG. No regime denso, a CPU com o produto sem montar é ainda mais rápida (HUESTIS: 0,05 s na CPU, 0,25 s na GPU e 1,3 s no Algencan). Daí a escolha automática CPU/GPU por tamanho (<code>usegpu</code>), pendente desde a fase 6.</li>
+    <li><b>O limite de fundo é o número de iterações do CG com ρ grande.</b> A fatoração não sofre disso. Isso é questão de pré-condicionador, e é pesquisa, não engenharia de GPU. A mudança de hoje já trouxe <code>ρ·diag(JᵀJ)</code> ao pré-condicionador, com efeito misto.</li>
+    <li><b>Próximo passo natural:</b> a secante estruturada (<code>truehp = .false.</code>, <code>applyhapp</code> do <code>lssit</code>). Ela usa o mesmo J na GPU e ainda dispensa a avaliação da Hessiana. É o cenário da proposta que faltava. No <code>lssit</code>, os quocientes incrementais com restrições são justamente essa secante.</li>
+  </ul>
+</section>
+
+<section id="secundario">
+  <h2>Secundário: versões sem a aceleração</h2>
+  <p>Estas rodadas não são o algoritmo real, porque desligam o Newton-KKT. Elas usam a matriz montada.</p>
+  <ul>
+    <li><b>GPU × Algencan</b> (Algencan ≥ 1 s, KKT nos dois): a GPU é mais rápida em {{SAG}} de {{NSA}} problemas, com razão mediana de {{SAMED}}×.</li>
+    <li><b>CPU-CG × GPU-CG</b> (o mesmo algoritmo): a GPU é mais rápida em {{SCG}} de {{NSC}} problemas, com ganho mediano de {{SCMED}}×.</li>
+  </ul>
+  <details>
+    <summary>Tabela dos {{NSEC}} problemas com Algencan ≥ 1 s, ordenados pelo tempo do Algencan</summary>
+    <div class="tbl alta"><table>
+      <thead><tr><th>Problema</th><th>Algencan (s)</th><th>GPU antes + Newton-KKT (s)</th><th>GPU sem acel. (s)</th><th>GPU sem acel. ÷ Algencan</th><th>CPU-CG sem acel. (s)</th></tr></thead>
+      <tbody>{{T3}}</tbody>
+    </table></div>
+  </details>
+</section>
+
+<section id="pauta">
+  <h2>Pauta para a reunião</h2>
+  <div>
+    <div class="item"><span class="tag dec">decidir</span><div><b>Seguir para a secante estruturada</b> (<code>truehp = .false.</code>) sobre a infraestrutura de J na GPU de hoje?</div></div>
+    <div class="item"><span class="tag dec">decidir</span><div><b>Escolha CPU/GPU automática por tamanho</b>, já que nos problemas pequenos a CPU com o produto sem montar é a mais rápida.</div></div>
+    <div class="item"><span class="tag dec">decidir</span><div><b>Pré-condicionador</b> para ρ grande, no regime esparso: investir nisso ou aceitar esses problemas como do Algencan com fatoração?</div></div>
+    <div class="item"><span class="tag dec">decidir</span><div><b>Problemas maiores:</b> acrescentar instâncias escaláveis do CUTEst (n ~ 10⁵–10⁶), onde a GPU tem mais chance?</div></div>
+    <div class="item"><span class="tag inf">próximo</span><div>Terminar a rodada atual e os problemas que faltam. Fazer o controle de somas invertidas nas divergências, organizar <code>resultados/</code> por rodada e fazer os commits.</div></div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

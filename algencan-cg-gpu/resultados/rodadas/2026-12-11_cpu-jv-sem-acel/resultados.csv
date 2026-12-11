@@ -1,0 +1,6 @@
+maquina,problema,modo,status,t_total,pname,n,mp,istop,ierr,f,csupn,ssupn,nlpsupn,bdsvio,outiter,totiter,fcnt,gcnt,ccnt,jcnt,hcnt,t_solve,t_cpu,t_init,t_prep,t_cg,it_cg,ncg,nprep,nnzh,nnzface,mem_alloc,mem_dev,hlnnzmax,hlest
+amd-cpujv,LUKVLE8,cpujv,timeout,120.003081,
+amd-cpujv,PDE1,cpujv,timeout,120.007707,
+amd-cpujv,EIGENBCO,cpujv,timeout,120.004954,
+amd-cpujv,LEUVEN4,cpujv,timeout,120.003854,
+amd-cpujv,SARO,cpujv,timeout,120.003144,

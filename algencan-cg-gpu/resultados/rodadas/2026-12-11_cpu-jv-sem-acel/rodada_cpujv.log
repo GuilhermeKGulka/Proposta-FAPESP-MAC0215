@@ -1,0 +1,12 @@
+===== LUKVLE8  (11/12 03:36)
+   cpujv: timeout    120.003 s
+===== PDE1  (11/12 03:38)
+   cpujv: timeout    120.008 s
+===== EIGENBCO  (11/12 03:40)
+   cpujv: timeout    120.005 s
+===== LEUVEN4  (11/12 03:42)
+   cpujv: timeout    120.004 s
+===== SARO  (11/12 03:44)
+   cpujv: timeout    120.003 s
+===== EIGENB2  (11/12 03:46)
+interrompida 11/12 ~03:50 (4 problemas, todos timeout): sem Newton-KKT, nao comparavel com a gpunkjv; substituida pela amd-cpunkjv

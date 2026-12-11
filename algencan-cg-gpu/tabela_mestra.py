@@ -14,8 +14,12 @@ RES = AQUI / "resultados"
 # chave: (pasta da rodada ou MAQUINA ativa, modo no CSV ou None, descricao)
 VARIANTES = {
     "ref": ("rodadas/2026-12-10_algencan-ref", None, "Algencan 4.0.0 (Newton-KKT, fatoracao MA57)"),
-    "gnj": ("amd-gpunkjv", None, "GPU-CG + Newton-KKT, J^T J sem montar (algencan_gpunkjv)"),
-    "cpj": ("amd-cpujv", None, "CPU-CG, J^T J sem montar, sem Newton-KKT (algencan_cpujv)"),
+    "gnj": ("rodadas/2026-12-11_gpu-nk-jv|amd-gpunkjv", None,
+            "GPU-CG + Newton-KKT, J^T J sem montar (algencan_gpunkjv)"),
+    "cnj": ("rodadas/2026-12-11_cpu-nk-jv|amd-cpunkjv", None,
+            "CPU-CG + Newton-KKT, J^T J sem montar (algencan_cpunkjv)"),
+    "cpj": ("rodadas/2026-12-11_cpu-jv-sem-acel", None,
+            "CPU-CG, J^T J sem montar, sem Newton-KKT (interrompida)"),
     "gnk": ("rodadas/2026-12-10_gpu-nk", None, "GPU-CG + Newton-KKT, J^T J montado (algencan_gpunk)"),
     "gpu": ("rodadas/2026-12-08_gpu-sem-acel", None, "GPU-CG, J^T J montado, sem Newton-KKT (algencan_gpu)"),
     "cpu": ("rodadas/2026-12-10_cpu-sem-acel", None, "CPU-CG, J^T J montado, sem Newton-KKT (algencan_cpu)"),
@@ -36,8 +40,14 @@ def real_fortran(s):
 
 
 def arquivo(loc):
-    p = RES / loc / "resultados.csv"
-    return p if p.exists() else RES / f"{loc}.csv"
+    """loc = "pasta|maquina": a pasta arquivada, se existir; senao a rodada ativa."""
+    for alt in loc.split("|"):
+        p = RES / alt / "resultados.csv"
+        if p.exists():
+            return p
+        if (RES / f"{alt}.csv").exists():
+            return RES / f"{alt}.csv"
+    return RES / f"{loc.split('|')[-1]}.csv"
 
 
 def le(k):
