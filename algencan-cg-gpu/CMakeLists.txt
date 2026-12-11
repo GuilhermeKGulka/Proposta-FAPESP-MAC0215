@@ -32,6 +32,26 @@ else()
   set(TIMING_DEF "")
 endif()
 
+# Variantes do algoritmo (o padrao e o original): ALGENCAN_ACEL=OFF tira a
+# aceleracao Newton-KKT; PRECOND escolhe o pre-condicionador do CG no comphpre
+# (ref: o de referencia; semdiag: sem o termo rho diag(J^T J); nenhum: CG sem
+# pre-condicionador). So valem para algencan_cpu/algencan_gpu.
+option(ALGENCAN_ACEL "Aceleracao Newton-KKT (MA57) do Algencan" ON)
+set(PRECOND "ref" CACHE STRING "Pre-condicionador do CG: ref | semdiag | nenhum")
+set_property(CACHE PRECOND PROPERTY STRINGS ref semdiag nenhum)
+set(VAR_DEFS "")
+if(NOT ALGENCAN_ACEL)
+  list(APPEND VAR_DEFS ALGENCAN_SEM_ACEL)
+endif()
+if(PRECOND STREQUAL "semdiag")
+  list(APPEND VAR_DEFS LSSIT_PRECOND_SEMDIAG)
+elseif(PRECOND STREQUAL "nenhum")
+  list(APPEND VAR_DEFS LSSIT_SEM_PRECOND)
+elseif(NOT PRECOND STREQUAL "ref")
+  message(FATAL_ERROR "PRECOND deve ser ref, semdiag ou nenhum (recebido: '${PRECOND}')")
+endif()
+message(STATUS "Variante: ALGENCAN_ACEL=${ALGENCAN_ACEL}, PRECOND=${PRECOND}")
+
 # ---- HSL (MA57) do Algencan 4.0.0: obrigatoria --------------------------------
 # A aceleracao Newton-KKT do Algencan fatora a matriz KKT com a MA57 (lss.f90 e
 # newtkkt.f90 do 4.0.0, sem copia). Como no original, sem a HSL nao ha
@@ -55,7 +75,7 @@ set_source_files_properties(${GENCAN_SRCS} ${ALG_SRCS} cutest/algencanma.f90
 
 # ---- Algencan CPU (sempre) ----------------------------------------------------
 add_library(algencan_cpu_lib STATIC ${GENCAN_SRCS} ${ALG_SRCS})
-target_compile_definitions(algencan_cpu_lib PRIVATE ${TIMING_DEF})
+target_compile_definitions(algencan_cpu_lib PRIVATE ${TIMING_DEF} ${VAR_DEFS})
 set_target_properties(algencan_cpu_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpu)
 target_include_directories(algencan_cpu_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/cpu PRIVATE "${HSL_INC}")
 target_link_libraries(algencan_cpu_lib PUBLIC "${HSL_LIB}" ${REF_BLAS_LIB})
@@ -182,7 +202,7 @@ if(GPU_ENABLED)
   # mesmos fontes da versao CPU, com -DGENCAN_GPU, mais a Hessiana e o CG na GPU
   add_library(algencan_gpu_lib STATIC ${GENCAN_SRCS} ${GENCAN_DIR}/lssit_gpu.f90
               ${GENCAN_DIR}/cgm_gpu.f90 ${ALG_SRCS})
-  target_compile_definitions(algencan_gpu_lib PRIVATE GENCAN_GPU ${TIMING_DEF})
+  target_compile_definitions(algencan_gpu_lib PRIVATE GENCAN_GPU ${TIMING_DEF} ${VAR_DEFS})
   set_target_properties(algencan_gpu_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gencan_gpu)
   target_include_directories(algencan_gpu_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/gencan_gpu
                              PRIVATE "${HSL_INC}")

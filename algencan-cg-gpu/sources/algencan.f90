@@ -443,6 +443,10 @@ contains
        return
     end if
 
+#ifndef ALGENCAN_SEM_ACEL
+    ! algencan-cg-gpu: com -DALGENCAN_SEM_ACEL (CMake ALGENCAN_ACEL=OFF) a
+    ! aceleracao Newton-KKT nao e tentada e o metodo e o Lagrangiano aumentado
+    ! puro; sem a macro, como no original
     write(*,*) 'Trying Newton-KKT.'
        
     nwcalls = nwcalls + 1
@@ -530,8 +534,9 @@ contains
        write(*,*) 'infeas: ',infeasfound,infeasf,infeascsupn,infeasbdsvio,infeasssupn,infeasnlpsupn
        write(*,*) 'best:   ',bestf,bestcsupn,bestbdsvio,bestssupn,bestnlpsupn
     end if
-    
+
     call memevrestore(memev,memevb)
+#endif
 
     write(*,*) 'Subproblem minimization.'
        

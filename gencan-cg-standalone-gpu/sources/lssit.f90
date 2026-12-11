@@ -388,6 +388,12 @@ contains
     real(kind=8) :: sttmp
 
     inform = 0
+#ifdef LSSIT_SEM_PRECOND
+    ! Variante de teste (Algencan-CG, PRECOND=nenhum): inform = 1 faz o gencan
+    ! chamar o cgm sem pre-condicionador. Sem a macro, como na referencia.
+    inform = 1
+    return
+#endif
 
     m = lssit%m
     p = lssit%p
@@ -403,6 +409,9 @@ contains
     ! Compute diag( rho A^t A )
     ! ------------------------------------------------------------------
     lssit%pdiag(1:n) = 0.0d0
+#ifndef LSSIT_PRECOND_SEMDIAG
+    ! (variante de teste PRECOND=semdiag: o termo fica fora e pdiag = 0, como
+    ! no modo comprimido; sem a macro, como na referencia)
     do j = 1,m+p
         if ( ( lssit%constrin(j) ) ) then
             a = lssit%jsta(j)
@@ -410,6 +419,7 @@ contains
             lssit%pdiag( lssit%jvar(a:b) ) = lssit%pdiag( lssit%jvar(a:b) ) + lssit%rho * lssit%jval(a:b) ** 2
         end if
     end do
+#endif
 
     ! ------------------------------------------------------------------
     ! Compute plspg = s^t (y - diag( rho A^t A ) s) / (s^t s)
