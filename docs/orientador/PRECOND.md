@@ -11,6 +11,7 @@ A questão é se o termo ρ·diag(JᵀJ) do `comphpre` deve ou não entrar no pr
 | `algencan-cg.patch` | Algencan 4.0.0 → Algencan com o Gencan-CG no subproblema. Aplica-se sobre `algencan-4.0.0/sources/` com `patch -p1`. Altera `algencan/algencan.f90`, `algencan/feasgencan.f90`, `algencan/memev.f90` e `interfaces/cutest/algencanma-forcutest.f90`. |
 | `precond.patch` | As variantes do pré-condicionador no `lssit.f90` do Gencan-CG de referência (`gencan-cg-standalone/sources/`), com `patch -p1` dentro desse diretório. |
 | `compila.sh` | Copia os fontes originais, aplica os dois patches e compila um executável para um problema CUTEst, só CPU, sem HIP e sem CMake. |
+| `codigos-base.tar.gz` | Os dois códigos originais sobre os quais os patches se aplicam, exatamente como os usamos: `algencan-4.0.0/` (Algencan 4.0.0) e `gencan-cg-standalone/` (Gencan com CG). Sem a HSL, que tem licença própria (só o `Makefile` e o `README.hsl` originais de `sources/hsl/`), e sem objetos compilados. Os dois patches aplicam-se limpos sobre ele. |
 | `PRECOND.md` | Este documento. |
 
 Os patches só acrescentam código. Sem macros, o comportamento é o do Algencan 4.0.0 com o Gencan-CG de referência e com a aceleração Newton-KKT. As macros são:
