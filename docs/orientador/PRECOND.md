@@ -87,4 +87,4 @@ RESULTADOS_AQUI
    - (c) usar a diagonal verdadeira, diag(H_L) + diag(ρJᵀJ), disponível com `truehp = .true.`;
    - (d) não usar pré-condicionador;
    - (e) outra proposta.
-4. Se a escolha mudar o `comphpre`, ela vale também para o modo secante (`truehp = .false.`), que é a próxima etapa do projeto?
+4. Se a escolha mudar o `comphpre`, ela vale também para `truehp = .false.`, que é a próxima etapa do projeto?
