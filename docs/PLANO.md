@@ -544,7 +544,10 @@ Pendências:
 2. **[ABERTO] Retomar as rodadas pausadas** com os alvos novos (`MODOS="gpu cpu"`, que são os mesmos algoritmos de `gnj`/`cnj`): faltam 221 problemas na GPU e 281 na CPU da `lista_gpunkjv.txt`. Também falta decidir o limite para os mais pesados, em que 120 s não decide a comparação.
 3. **[NÃO VERIFICADO]** Controle de somas invertidas nas divergências CPU × GPU: C-RELOAD, DEGTRIDL, JANNSON3, BRITGAS.
 4. **[ABERTO]** Escolha automática CPU/GPU por tamanho (`usegpu`, PLANO §7.5). Abaixo de ~10⁵ entradas por produto, a CPU ganha.
-5. **[ABERTO]** Pré-condicionador com ρ grande. É o limite estrutural do CG dentro do Lagrangiano aumentado. O termo ρ·diag(JᵀJ) ajuda em uns problemas e atrapalha em outros (OPTCTRL6 piorou).
+5. **[ABERTO, prioridade]** O termo ρ·diag(JᵀJ) no pré-condicionador (modo não comprimido) causa regressões. Dos 45 estouros da `gnj` com Algencan < 120 s, 40 já eram lentos na GPU de 08/12 e 5 são novos (EG3, LUKVLI5, METHANOL, LCH, LUKVLI17).
+   - Controle em 11/12: cópia dos fontes com `pdiag = 0` no `comphpre`, build com `-DGENCAN_DIR=<copia>`. O EG3 chegou a KKT em 17 s e o LUKVLI5 em 3,9 s (antes, mais de 120 s). O METHANOL continua acima de 120 s, por outra causa.
+   - Falta medir o efeito nos 376 problemas e decidir com o orientador. Como o termo é do `lssit` de referência, mudá-lo altera o Gencan.
+6. **[ABERTO]** Pré-condicionador com ρ grande. É o limite estrutural do CG dentro do Lagrangiano aumentado. O termo ρ·diag(JᵀJ) ajuda em uns problemas e atrapalha em outros (OPTCTRL6 piorou).
 6. **[ABERTO]** Fundir os kernels pequenos do produto (`face_scatter` com `update_p`, `gather_axpy` com `dots1`) ou usar grafos HIP, para reduzir a latência de ~50 µs por iteração do CG.
 7. **[ABERTO, para o orientador]** Levar mais coisa para a GPU? A divisão do tempo (§6) mostra que só compensaria o **Newton-KKT** (MA57, ~45%): fatoração esparsa em GPU, como o cuDSS (só NVIDIA; no AMD não sei **[NÃO VERIFICADO]**), muda o algoritmo de referência. As **avaliações** (~20%) só iriam para a GPU sem o CUTEst (modelagem em GPU). A lógica do Gencan (≤ 8%) não compensa. Tudo isso muda o escopo da proposta.
 8. Próximo cenário da proposta: **secante estruturada** (`truehp = .false.`, `applyhapp`), reaproveitando o J já na GPU.

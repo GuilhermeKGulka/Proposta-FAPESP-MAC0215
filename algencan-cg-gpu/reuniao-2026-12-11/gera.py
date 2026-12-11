@@ -83,10 +83,16 @@ def divisao_tempo():
     for p, x in g.iterrows():
         maior = max((k for k, _ in PARTES), key=lambda k: x[k])
         cels = "".join(f'<td{" class=\"down\"" if k == maior else ""}>{pct(x, k)}</td>' for k, _ in PARTES)
-        linhas.append(f"<tr><td>{p}</td><td>{num(x.t_solve)}</td><td>{num(c.at[p, 't_solve'])}</td>"
+        st = lambda i: "KKT" if int(i) in (0, 1) else f"não (istop {int(i)})"
+        fim = st(x.istop) if int(x.istop) == int(c.at[p, "istop"]) else f"GPU {st(x.istop)}, CPU {st(c.at[p, 'istop'])}"
+        cls = "up" if fim == "KKT" else "na"
+        linhas.append(f'<tr><td>{p}</td><td class="{cls}">{fim}</td><td>{num(x.t_solve)}</td><td>{num(c.at[p, "t_solve"])}</td>'
                       f"<td>{int(x.totiter)} / {int(c.at[p, 'totiter'])}</td>{cels}</tr>")
     soma = []
-    for nome, x in (("GPU", g), ("CPU", c)):
+    kk = [p for p in g.index if int(g.at[p, "istop"]) in (0, 1) and int(c.at[p, "istop"]) in (0, 1)]
+    nk = len(kk)
+    for nome, x in ((f"GPU, todos ({len(g)})", g), (f"CPU, todos ({len(c)})", c),
+                    (f"GPU, só os {nk} com KKT", g.loc[kk]), (f"CPU, só os {nk} com KKT", c.loc[kk])):
         tot = x[[k for k, _ in PARTES]].sum() / x.t_solve.sum()
         soma.append(f"<tr><td>{nome}</td><td>{num(x.t_solve.sum(), 1)}</td>"
                     + "".join(f"<td>{100 * tot[k]:.0f}%</td>" for k, _ in PARTES) + "</tr>")

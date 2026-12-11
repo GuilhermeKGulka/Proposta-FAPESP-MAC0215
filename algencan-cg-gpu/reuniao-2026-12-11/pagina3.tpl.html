@@ -100,6 +100,14 @@ summary{cursor:pointer;font-weight:600}
     <tbody>{{T2}}</tbody>
   </table></div>
   <p class="note">O limite desta rodada (120 s) é menor que o do Algencan (1800 s). Nos problemas em que o Algencan leva mais de 120 s, um estouro aqui não decide a comparação. Vários dos mais pesados terminam sem KKT também no Algencan (<code>istop</code> 2 ou 6).</p>
+  <h3>Por que tantos estouros em problemas que o Algencan resolve em menos de 120 s?</h3>
+  <p>São 45 dos {{JTO}} estouros. Conferi os dados contra a rodada da GPU de 08/12 (JᵀJ montado, sem Newton-KKT, limite de 1800 s):</p>
+  <ul>
+    <li><b>40 já eram lentos com o CG antes:</b> 19 terminaram em mais de 120 s (ROCKET 1158 s, ALLINQP 1788 s) e 21 estouraram 1800 s (famílias MPC, BLOWEY, LISWET…). São problemas em que o próprio Algencan faz milhares de iterações internas (ROCKET 37 549, OPTCDEG3 63 015) e, em 28 dos 45, também termina sem KKT (<code>istop</code> 2 ou 6). Com o CG, cada iteração interna custa muitas iterações do CG, com ρ grande e sistema mal condicionado. A CPU no mesmo algoritmo também estourou em todos os que chegou a rodar.</li>
+    <li><b>5 são regressão da versão nova:</b> EG3, LUKVLI5, METHANOL, LCH e LUKVLI17 eram resolvidos em 2 a 75 s e agora estouram. Os logs mostram o Gencan preso no subproblema: milhares de iterações internas com passos de 10⁻¹⁰, ou um CG que não termina.</li>
+    <li><b>A causa principal é o pré-condicionador.</b> No modo sem montar JᵀJ, o <code>lssit</code> de referência inclui ρ·diag(JᵀJ) no pré-condicionador; antes esse termo era zero. Num controle feito numa cópia dos fontes, retirando só esse termo, o EG3 chega a KKT em 17 s e o LUKVLI5 em 3,9 s. O METHANOL continua acima de 120 s, então tem outra causa, ainda não identificada.</li>
+  </ul>
+  <p class="note">Ou seja, os dados estão certos. Parte dos estouros vem da dificuldade do CG com ρ grande, que já existia antes. Outra parte vem do novo termo no pré-condicionador. Falta medir o efeito desse termo nos 376 problemas: com ele, alguns melhoram (DEGTRIDL), outros pioram (OPTCTRL6, EG3, LUKVLI5).</p>
 </section>
 
 <section id="gpucpu">
@@ -113,19 +121,19 @@ summary{cursor:pointer;font-weight:600}
   <p>Fora do CG, a GPU gasta em mediana 62% do tempo. Para saber com o quê, medi em {{NDIV}} problemas o tempo das avaliações do problema (CUTEst) e o da aceleração Newton-KKT (fatoração MA57, na CPU, igual à do Algencan original). O CG cobre do 0% ao 70% do tempo nesses problemas.</p>
   <h3>Soma dos {{NDIV}} problemas</h3>
   <div class="tbl"><table>
-    <thead><tr><th>Modo (onde roda o CG)</th><th>Tempo somado (s)</th><th>Avaliações</th><th>Newton-KKT (MA57)</th><th>CG</th><th>Prep. da Hessiana</th><th>Resto do Gencan e do Algencan</th></tr></thead>
+    <thead><tr><th>Modo (onde roda o CG) e problemas</th><th>Tempo somado (s)</th><th>Avaliações</th><th>Newton-KKT (MA57)</th><th>CG</th><th>Prep. da Hessiana</th><th>Resto do Gencan e do Algencan</th></tr></thead>
     <tbody>{{TDIVSOMA}}</tbody>
   </table></div>
   <h3>Por problema, com o CG na GPU (maior parte em destaque)</h3>
   <div class="tbl"><table>
-    <thead><tr><th>Problema</th><th>GPU (s)</th><th>CPU (s)</th><th>Iter. internas GPU / CPU</th><th>Avaliações</th><th>Newton-KKT</th><th>CG</th><th>Prep.</th><th>Resto</th></tr></thead>
+    <thead><tr><th>Problema</th><th>Terminou em KKT?</th><th>GPU (s)</th><th>CPU (s)</th><th>Iter. internas GPU / CPU</th><th>Avaliações</th><th>Newton-KKT</th><th>CG</th><th>Prep.</th><th>Resto</th></tr></thead>
     <tbody>{{TDIV}}</tbody>
   </table></div>
   <ul>
     <li><b>O resto do Gencan</b> (projeções, passo espectral, busca linear, extrapolação, pré-condicionador) fica entre 0% e 8%. Levá-lo para a GPU não traria ganho.</li>
     <li><b>O maior bloco é a fatoração MA57 do Newton-KKT,</b> na CPU, que domina em metade dos problemas. Levá-la para a GPU exigiria um fatorador esparso de GPU (cuDSS, só NVIDIA; no AMD não verificado) e mudaria o algoritmo de referência.</li>
     <li><b>As avaliações</b> ficam em ~20% na soma (46% em ROSEPETAL). Só iriam para a GPU sem o CUTEst, com os problemas reescritos num formato de modelagem para GPU.</li>
-    <li><b>Onde o CG domina, a GPU ganha</b> (EIGENC2: 3×), exceto quando a trajetória muda e a GPU faz mais iterações (SYNPOP24, TRO41X9).</li>
+    <li><b>Onde o CG domina, a GPU ganha</b> (EIGENC2: 3×). As exceções são SYNPOP24 e TRO41X9, que terminam sem KKT na CPU e na GPU (<code>istop 6</code>, fase de viabilidade). Neles a penalidade ρ cresce até 10¹⁴, o subproblema fica extremamente mal condicionado, e o número de iterações passa a depender do arredondamento: CPU e GPU divergem na 15ª casa desde a 1ª iteração externa e se separam de vez quando ρ passa de 10⁹. O tempo desses dois não mede a eficiência da GPU nem a da CPU.</li>
   </ul>
   <p class="note">Tempos de parede de uma execução, nesta máquina (rodada <code>resultados/rodadas/2026-12-11_divisao-tempo</code>). "Newton-KKT" exclui as avaliações feitas dentro dele, que entram em "Avaliações". "Resto" é o que sobra do tempo da chamada ao Algencan.</p>
 </section>
