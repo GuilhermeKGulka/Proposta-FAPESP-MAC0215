@@ -105,7 +105,7 @@ summary{cursor:pointer;font-weight:600}
   <ul>
     <li><b>40 já eram lentos com o CG antes:</b> 19 terminaram em mais de 120 s (ROCKET 1158 s, ALLINQP 1788 s) e 21 estouraram 1800 s (famílias MPC, BLOWEY, LISWET…). São problemas em que o próprio Algencan faz milhares de iterações internas (ROCKET 37 549, OPTCDEG3 63 015) e, em 28 dos 45, também termina sem KKT (<code>istop</code> 2 ou 6). Com o CG, cada iteração interna custa muitas iterações do CG, com ρ grande e sistema mal condicionado. A CPU no mesmo algoritmo também estourou em todos os que chegou a rodar.</li>
     <li><b>5 são regressão da versão nova:</b> EG3, LUKVLI5, METHANOL, LCH e LUKVLI17 eram resolvidos em 2 a 75 s e agora estouram. Os logs mostram o Gencan preso no subproblema: milhares de iterações internas com passos de 10⁻¹⁰, ou um CG que não termina.</li>
-    <li><b>A causa principal é o pré-condicionador.</b> No modo sem montar JᵀJ, o <code>lssit</code> de referência inclui ρ·diag(JᵀJ) no pré-condicionador; antes esse termo era zero. Num controle feito numa cópia dos fontes, retirando só esse termo, o EG3 chega a KKT em 17 s e o LUKVLI5 em 3,9 s. O METHANOL continua acima de 120 s, então tem outra causa, ainda não identificada.</li>
+    <li><b>A causa principal é o pré-condicionador.</b> No modo sem montar JᵀJ, o <code>lssit</code> de referência inclui ρ·diag(JᵀJ) no pré-condicionador; antes esse termo era zero. Num controle feito numa cópia dos fontes, retirando só esse termo, o EG3 chega a KKT em 17 s e o LUKVLI5 termina em 4 s (sem KKT, <code>istop 2</code>, como nas outras variantes). O teste das variantes está na <a href="#pauta">pauta</a>. O METHANOL continua acima de 120 s, então tem outra causa, ainda não identificada.</li>
   </ul>
   <p class="note">Ou seja, os dados estão certos. Parte dos estouros vem da dificuldade do CG com ρ grande, que já existia antes. Outra parte vem do novo termo no pré-condicionador. Falta medir o efeito desse termo nos 376 problemas: com ele, alguns melhoram (DEGTRIDL), outros pioram (OPTCTRL6, EG3, LUKVLI5).</p>
 </section>
@@ -231,7 +231,25 @@ summary{cursor:pointer;font-weight:600}
   <div>
     <div class="item"><span class="tag dec">decidir</span><div><b>Seguir para a secante estruturada</b> (<code>truehp = .false.</code>) sobre a infraestrutura de J na GPU de hoje?</div></div>
     <div class="item"><span class="tag dec">decidir</span><div><b>Escolha CPU/GPU automática por tamanho</b>, já que nos problemas pequenos a CPU com o produto sem montar é a mais rápida.</div></div>
-    <div class="item"><span class="tag dec">decidir</span><div><b>Pré-condicionador</b> para ρ grande, no regime esparso: investir nisso ou aceitar esses problemas como do Algencan com fatoração?</div></div>
+    <div class="item"><span class="tag dec">decidir</span><div><b>Qual pré-condicionador usar com a Hessiana explícita?</b> O <code>comphpre</code> de referência, no modo sem montar JᵀJ, monta P = BFGS + θI + diag(ρJᵀJ), com θ espectral. As regressões vêm do termo diag(ρJᵀJ). Achado preliminar, com 12 problemas na CPU e uma execução por variante, as quatro em paralelo:
+      <div class="tbl"><table>
+        <thead><tr><th>Problema</th><th>(a) atual</th><th>(b) sem diag(ρJᵀJ)</th><th>(c) + diag(H_L)</th><th>(d) sem pré-cond.</th></tr></thead>
+        <tbody>
+          <tr><td>EG3</td><td>111</td><td class="up">17</td><td>67</td><td>23</td></tr>
+          <tr><td>LUKVLI5</td><td class="na">&gt; 120</td><td class="up">4,0 ‡</td><td>74 ‡</td><td>6,4 ‡</td></tr>
+          <tr><td>METHANOL</td><td class="na">&gt; 120</td><td class="na">&gt; 120</td><td class="na">&gt; 120</td><td class="na">&gt; 120</td></tr>
+          <tr><td>LCH</td><td class="na">&gt; 120</td><td class="up">2,5</td><td>9,3</td><td>6,4</td></tr>
+          <tr><td>LUKVLI17</td><td class="na">&gt; 120</td><td class="na">&gt; 120</td><td class="up">3,2</td><td class="na">&gt; 120</td></tr>
+          <tr><td>DEGTRIDL</td><td class="up">111</td><td class="na">&gt; 120</td><td class="na">&gt; 120</td><td class="na">&gt; 120</td></tr>
+          <tr><td>OPTCTRL6</td><td>24</td><td class="up">18</td><td>22</td><td>60</td></tr>
+          <tr><td>EIGENC2</td><td>36</td><td class="up">11</td><td>14</td><td>22</td></tr>
+          <tr><td>CBS</td><td>3,4</td><td>3,6</td><td>3,0</td><td>2,8</td></tr>
+          <tr><td>HIER163A</td><td>16</td><td>18</td><td>16</td><td>17</td></tr>
+          <tr><td>AUG3DQP</td><td>7,3</td><td>7,1</td><td>5,2</td><td>6,4</td></tr>
+          <tr><td>OSORIO</td><td>0,63</td><td>0,66</td><td>0,65</td><td>0,63</td></tr>
+        </tbody>
+      </table></div>
+      Tempos em segundos, limite de 120 s. ‡ = termina sem KKT (<code>istop 2</code>); os demais terminam em KKT. Nenhuma variante ganha em tudo: a (b) resolve EG3, LUKVLI5 e LCH e é 3× mais rápida no EIGENC2, mas perde o DEGTRIDL; a (c) é a única que resolve o LUKVLI17. O METHANOL tem outra causa. As variantes (b), (c) e (d) mudam o <code>comphpre</code> de referência, ou seja, o Gencan. Depois da escolha, medir nos 376 problemas.</div></div>
     <div class="item"><span class="tag dec">decidir</span><div><b>Problemas maiores:</b> acrescentar instâncias escaláveis do CUTEst (n ~ 10⁵–10⁶), onde a GPU tem mais chance?</div></div>
     <div class="item"><span class="tag inf">achado</span><div><b>O CG na GPU com J não é determinístico.</b> O mesmo binário, no mesmo problema, varia de uma execução para outra (A2ESSNDL em 4 execuções: 24, 24, 22 e 21 iterações internas). A CPU é determinística: depois da limpeza, ela reproduz exatamente as rodadas em 12 de 12 problemas. A suspeita é o SpMV do hipSPARSE nas linhas longas de Jᵀ (não verificada).</div></div>
     <div class="item"><span class="tag inf">próximo</span><div>Corrigir ou explicar o não determinismo. Retomar as rodadas pausadas com os alvos novos (faltam 221 problemas na GPU e 281 na CPU). Fazer o controle de somas invertidas nas divergências (C-RELOAD, DEGTRIDL, JANNSON3, BRITGAS).</div></div>
