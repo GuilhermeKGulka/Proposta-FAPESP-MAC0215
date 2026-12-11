@@ -1,0 +1,1469 @@
+===== QCNEW  (08/12 16:27)
+   gpu: ok           0.030 s
+===== EQC  (08/12 16:27)
+   gpu: ok           0.029 s
+===== HS48  (08/12 16:27)
+   gpu: ok           0.174 s
+===== EXTRASIM  (08/12 16:27)
+   gpu: ok           0.170 s
+===== HS21  (08/12 16:27)
+   gpu: ok           0.166 s
+===== HS51  (08/12 16:27)
+   gpu: ok           0.174 s
+===== HS28  (08/12 16:27)
+   gpu: ok           0.167 s
+===== HS21MOD  (08/12 16:27)
+   gpu: ok           0.163 s
+===== HS30  (08/12 16:27)
+   gpu: ok           0.164 s
+===== HS35MOD  (08/12 16:27)
+   gpu: ok           0.166 s
+===== HIMMELP4  (08/12 16:27)
+   gpu: ok           0.161 s
+===== HIMMELP3  (08/12 16:27)
+   gpu: ok           0.166 s
+===== QC  (08/12 16:27)
+   gpu: ok           0.169 s
+===== HS268  (08/12 16:27)
+   gpu: ok           0.171 s
+===== S268  (08/12 16:27)
+   gpu: ok           0.171 s
+===== TAME  (08/12 16:27)
+   gpu: ok           0.029 s
+===== HIMMELP2  (08/12 16:27)
+   gpu: ok           0.169 s
+===== HS9  (08/12 16:27)
+   gpu: ok           0.172 s
+===== FCCU  (08/12 16:27)
+   gpu: ok           0.176 s
+===== HIMMELP5  (08/12 16:27)
+   gpu: ok           0.167 s
+===== SUPERSIM  (08/12 16:27)
+   gpu: ok           0.163 s
+===== HS35  (08/12 16:27)
+   gpu: ok           0.167 s
+===== HS32  (08/12 16:27)
+   gpu: ok           0.165 s
+===== EIGMAXA  (08/12 16:27)
+   gpu: ok           0.232 s
+===== HIMMELP6  (08/12 16:27)
+   gpu: ok           0.168 s
+===== HS35I  (08/12 16:27)
+   gpu: ok           0.169 s
+===== SIMPLLPB  (08/12 16:27)
+   gpu: ok           0.167 s
+===== SIMPLLPA  (08/12 16:27)
+   gpu: ok           0.163 s
+===== DEMYMALO  (08/12 16:27)
+   gpu: ok           0.177 s
+===== HS33  (08/12 16:27)
+   gpu: ok           0.166 s
+===== MAKELA4  (08/12 16:27)
+   gpu: ok           0.163 s
+===== GIGOMEZ1  (08/12 16:27)
+   gpu: ok           0.173 s
+===== LSQFIT  (08/12 16:27)
+   gpu: ok           0.171 s
+===== ZY2  (08/12 16:27)
+   gpu: ok           0.162 s
+===== POLAK2  (08/12 16:27)
+   gpu: ok           0.172 s
+===== GENHS28  (08/12 16:27)
+   gpu: ok           0.179 s
+===== HS37  (08/12 16:27)
+   gpu: ok           0.174 s
+===== HS62  (08/12 16:27)
+   gpu: ok           0.172 s
+===== HS55  (08/12 16:27)
+   gpu: ok           0.167 s
+===== POLAK1  (08/12 16:27)
+   gpu: ok           0.170 s
+===== S365  (08/12 16:27)
+   gpu: ok           0.175 s
+===== S316-322  (08/12 16:27)
+   gpu: ok           0.170 s
+===== HS44  (08/12 16:27)
+   gpu: ok           0.177 s
+===== ALSOTAME  (08/12 16:27)
+   gpu: ok           0.171 s
+===== HUBFIT  (08/12 16:27)
+   gpu: ok           0.171 s
+===== HS56  (08/12 16:27)
+   gpu: ok           0.175 s
+===== HS83  (08/12 16:27)
+   gpu: ok           0.174 s
+===== HS76I  (08/12 16:27)
+   gpu: ok           0.179 s
+===== HS31  (08/12 16:27)
+   gpu: ok           0.178 s
+===== HS44NEW  (08/12 16:27)
+   gpu: ok           0.170 s
+===== HS50  (08/12 16:27)
+   gpu: ok           0.170 s
+===== HS76  (08/12 16:27)
+   gpu: ok           0.171 s
+===== PORTFL6  (08/12 16:27)
+   gpu: ok           0.178 s
+===== MATRIX2  (08/12 16:27)
+   gpu: ok           0.162 s
+===== HS16  (08/12 16:27)
+   gpu: ok           0.169 s
+===== HS18  (08/12 16:27)
+   gpu: ok           0.177 s
+===== HS24  (08/12 16:27)
+   gpu: ok           0.176 s
+===== ZECEVIC4  (08/12 16:27)
+   gpu: ok           0.172 s
+===== HS60  (08/12 16:27)
+   gpu: ok           0.172 s
+===== BT12  (08/12 16:27)
+   gpu: ok           0.170 s
+===== HS36  (08/12 16:27)
+   gpu: ok           0.172 s
+===== HONG  (08/12 16:27)
+   gpu: ok           0.182 s
+===== PORTFL2  (08/12 16:27)
+   gpu: ok           0.185 s
+===== BT5  (08/12 16:27)
+   gpu: ok           0.176 s
+===== HS12  (08/12 16:27)
+   gpu: ok           0.178 s
+===== HS57  (08/12 16:27)
+   gpu: ok           0.168 s
+===== HS42  (08/12 16:27)
+   gpu: ok           0.181 s
+===== LSNNODOC  (08/12 16:27)
+   gpu: ok           0.169 s
+===== HS63  (08/12 16:27)
+   gpu: ok           0.180 s
+===== LIN  (08/12 16:27)
+   gpu: ok           0.173 s
+===== MAKELA1  (08/12 16:27)
+   gpu: ok           0.171 s
+===== MARATOS  (08/12 16:27)
+   gpu: ok           0.172 s
+===== ZECEVIC2  (08/12 16:27)
+   gpu: ok           0.164 s
+===== HS80  (08/12 16:28)
+   gpu: ok           0.172 s
+===== PORTFL3  (08/12 16:28)
+   gpu: ok           0.168 s
+===== HS96  (08/12 16:28)
+   gpu: ok           0.173 s
+===== PORTFL1  (08/12 16:28)
+   gpu: ok           0.173 s
+===== HS59  (08/12 16:28)
+   gpu: ok           0.171 s
+===== HS27  (08/12 16:28)
+   gpu: ok           0.177 s
+===== HS29  (08/12 16:28)
+   gpu: ok           0.174 s
+===== ORTHREGB  (08/12 16:28)
+   gpu: ok           0.184 s
+===== HS95  (08/12 16:28)
+   gpu: ok           0.178 s
+===== AVGASB  (08/12 16:28)
+   gpu: ok           0.182 s
+===== ODFITS  (08/12 16:28)
+   gpu: ok           0.182 s
+===== HS20  (08/12 16:28)
+   gpu: ok           0.177 s
+===== PORTFL4  (08/12 16:28)
+   gpu: ok           0.169 s
+===== PENTAGON  (08/12 16:28)
+   gpu: ok           0.191 s
+===== HS41  (08/12 16:28)
+   gpu: ok           0.178 s
+===== MIFFLIN1  (08/12 16:28)
+   gpu: ok           0.177 s
+===== FLT  (08/12 16:28)
+   gpu: ok           0.177 s
+===== HS17  (08/12 16:28)
+   gpu: ok           0.174 s
+===== HS93  (08/12 16:28)
+   gpu: ok           0.186 s
+===== HAIFAS  (08/12 16:28)
+   gpu: ok           0.204 s
+===== HS66  (08/12 16:28)
+   gpu: ok           0.175 s
+===== KIWCRESC  (08/12 16:28)
+   gpu: ok           0.172 s
+===== HS40  (08/12 16:28)
+   gpu: ok           0.172 s
+===== LOADBAL  (08/12 16:28)
+   gpu: ok           0.187 s
+===== MAKELA3  (08/12 16:28)
+   gpu: ok           0.171 s
+===== MWRIGHT  (08/12 16:28)
+   gpu: ok           0.193 s
+===== SYNTHES1  (08/12 16:28)
+   gpu: ok           0.177 s
+===== HS98  (08/12 16:28)
+   gpu: ok           0.176 s
+===== HS23  (08/12 16:28)
+   gpu: ok           0.185 s
+===== HS97  (08/12 16:28)
+   gpu: ok           0.187 s
+===== BT13  (08/12 16:28)
+   gpu: ok           0.184 s
+===== HATFLDH  (08/12 16:28)
+   gpu: ok           0.180 s
+===== HS43  (08/12 16:28)
+   gpu: ok           0.191 s
+===== HS112  (08/12 16:28)
+   gpu: ok           0.186 s
+===== MIFFLIN2  (08/12 16:28)
+   gpu: ok           0.180 s
+===== FERRISDC  (08/12 16:28)
+   gpu: ok         838.216 s
+===== AVGASA  (08/12 16:42)
+   gpu: ok           0.252 s
+===== HS108  (08/12 16:42)
+   gpu: ok           0.170 s
+===== HS71  (08/12 16:42)
+   gpu: ok           0.172 s
+===== BT1  (08/12 16:42)
+   gpu: ok           0.177 s
+===== HS69  (08/12 16:42)
+   gpu: ok           0.181 s
+===== MAKELA2  (08/12 16:42)
+   gpu: ok           0.178 s
+===== BIGGSC4  (08/12 16:42)
+   gpu: ok           0.176 s
+===== HS49  (08/12 16:42)
+   gpu: ok           0.189 s
+===== FLETCHER  (08/12 16:42)
+   gpu: ok           0.172 s
+===== HS78  (08/12 16:42)
+   gpu: ok           0.181 s
+===== CHACONN1  (08/12 16:42)
+   gpu: ok           0.171 s
+===== HS52  (08/12 16:42)
+   gpu: ok           0.182 s
+===== HS53  (08/12 16:42)
+   gpu: ok           0.175 s
+===== HS6  (08/12 16:42)
+   gpu: ok           0.179 s
+===== BT8  (08/12 16:42)
+   gpu: ok           0.178 s
+===== HS15  (08/12 16:42)
+   gpu: ok           0.173 s
+===== TWOBARS  (08/12 16:42)
+   gpu: ok           0.173 s
+===== HS34  (08/12 16:42)
+   gpu: ok           0.177 s
+===== ZECEVIC3  (08/12 16:42)
+   gpu: ok           0.183 s
+===== HS22  (08/12 16:42)
+   gpu: ok           0.172 s
+===== WACHBIEG  (08/12 16:42)
+   gpu: ok           0.177 s
+===== HS70  (08/12 16:42)
+   gpu: ok           0.178 s
+===== HS105  (08/12 16:42)
+   gpu: ok           0.188 s
+===== HS61  (08/12 16:42)
+   gpu: ok           0.178 s
+===== POLAK6  (08/12 16:42)
+   gpu: ok           0.180 s
+===== HS86  (08/12 16:42)
+   gpu: ok           0.182 s
+===== HS111LNP  (08/12 16:42)
+   gpu: ok           0.193 s
+===== BT4  (08/12 16:42)
+   gpu: ok           0.180 s
+===== HS100LNP  (08/12 16:42)
+   gpu: ok           0.181 s
+===== MADSEN  (08/12 16:42)
+   gpu: ok           0.177 s
+===== HS111  (08/12 16:42)
+   gpu: ok           0.186 s
+===== BT3  (08/12 16:42)
+   gpu: ok           0.186 s
+===== MISTAKE  (08/12 16:42)
+   gpu: ok           0.175 s
+===== HS107  (08/12 16:42)
+   gpu: ok           0.186 s
+===== GIGOMEZ2  (08/12 16:42)
+   gpu: ok           0.178 s
+===== TFI3  (08/12 16:42)
+   gpu: ok           0.181 s
+===== PRIMALC2  (08/12 16:42)
+   gpu: ok           0.205 s
+===== HS67  (08/12 16:42)
+   gpu: ok           0.178 s
+===== CB2  (08/12 16:42)
+   gpu: ok           0.175 s
+===== HS14  (08/12 16:42)
+   gpu: ok           0.176 s
+===== HS79  (08/12 16:42)
+   gpu: ok           0.182 s
+===== PRIMALC5  (08/12 16:42)
+   gpu: ok           0.213 s
+===== TRY-B  (08/12 16:42)
+   gpu: ok           0.181 s
+===== GOULDQP1  (08/12 16:42)
+   gpu: ok           0.217 s
+===== HS81  (08/12 16:42)
+   gpu: ok           0.182 s
+===== GIGOMEZ3  (08/12 16:42)
+   gpu: ok           0.189 s
+===== POLAK4  (08/12 16:42)
+   gpu: ok           0.181 s
+===== HS19  (08/12 16:42)
+   gpu: ok           0.188 s
+===== HS7  (08/12 16:42)
+   gpu: ok           0.176 s
+===== HS54  (08/12 16:42)
+   gpu: ok           0.179 s
+===== BT7  (08/12 16:42)
+   gpu: ok           0.185 s
+===== DUAL4  (08/12 16:42)
+   gpu: ok           0.184 s
+===== S277-280  (08/12 16:42)
+   gpu: ok           0.173 s
+===== MINMAXRB  (08/12 16:42)
+   gpu: ok           0.182 s
+===== PRIMALC1  (08/12 16:42)
+   gpu: ok           0.218 s
+===== GOFFIN  (08/12 16:42)
+   gpu: ok           0.179 s
+===== HS46  (08/12 16:42)
+   gpu: ok           0.186 s
+===== HS119  (08/12 16:42)
+   gpu: ok           0.201 s
+===== LINSPANH  (08/12 16:42)
+   gpu: ok           0.185 s
+===== ROSENMMX  (08/12 16:42)
+   gpu: ok           0.190 s
+===== BT6  (08/12 16:42)
+   gpu: ok           0.189 s
+===== DALLASS  (08/12 16:42)
+   gpu: ok           1.122 s
+===== CSFI1  (08/12 16:43)
+   gpu: ok           0.186 s
+===== HS39  (08/12 16:43)
+   gpu: ok           0.188 s
+===== SMBANK  (08/12 16:43)
+   gpu: ok           2.346 s
+===== POLAK3  (08/12 16:43)
+   gpu: ok           0.204 s
+===== CB3  (08/12 16:43)
+   gpu: ok           0.188 s
+===== BT9  (08/12 16:43)
+   gpu: ok           0.187 s
+===== CHACONN2  (08/12 16:43)
+   gpu: ok           0.186 s
+===== ROBOT  (08/12 16:43)
+   gpu: ok           0.180 s
+===== BT10  (08/12 16:43)
+   gpu: ok           0.183 s
+===== DUAL2  (08/12 16:43)
+   gpu: ok           0.184 s
+===== CONGIGMZ  (08/12 16:43)
+   gpu: ok           0.183 s
+===== BYRDSPHR  (08/12 16:43)
+   gpu: ok           0.188 s
+===== HS11  (08/12 16:43)
+   gpu: ok           0.182 s
+===== HS77  (08/12 16:43)
+   gpu: ok           0.186 s
+===== SPIRAL  (08/12 16:43)
+   gpu: ok           0.207 s
+===== HIMMELBI  (08/12 16:43)
+   gpu: ok           0.219 s
+===== EIGMAXC  (08/12 16:43)
+   gpu: ok           0.230 s
+===== HS65  (08/12 16:43)
+   gpu: ok           0.197 s
+===== EIGMINC  (08/12 16:43)
+   gpu: ok           0.260 s
+===== BT2  (08/12 16:43)
+   gpu: ok           0.185 s
+===== BT11  (08/12 16:43)
+   gpu: ok           0.188 s
+===== HS84  (08/12 16:43)
+   gpu: ok           0.178 s
+===== DUAL1  (08/12 16:43)
+   gpu: ok           0.198 s
+===== EXPFITA  (08/12 16:43)
+   gpu: ok           0.214 s
+===== HS73  (08/12 16:43)
+   gpu: ok           0.190 s
+===== HS64  (08/12 16:43)
+   gpu: ok           0.185 s
+===== LOTSCHD  (08/12 16:43)
+   gpu: ok           0.195 s
+===== POLAK5  (08/12 16:43)
+   gpu: ok           0.182 s
+===== ERRINBAR  (08/12 16:43)
+   gpu: ok           0.284 s
+===== HS10  (08/12 16:43)
+   gpu: ok           0.189 s
+===== HS68  (08/12 16:43)
+   gpu: ok           0.199 s
+===== HALDMADS  (08/12 16:43)
+   gpu: ok           0.194 s
+===== SYNTHES3  (08/12 16:43)
+   gpu: ok           0.206 s
+===== WOMFLET  (08/12 16:43)
+   gpu: ok           0.298 s
+===== CANTILVR  (08/12 16:43)
+   gpu: ok           0.193 s
+===== HS74  (08/12 16:43)
+   gpu: ok           0.196 s
+===== DUAL3  (08/12 16:43)
+   gpu: ok           0.194 s
+===== TFI2  (08/12 16:43)
+   gpu: ok           0.178 s
+===== AVION2  (08/12 16:43)
+   gpu: ok           0.238 s
+===== LHAIFAM  (08/12 16:43)
+   gpu: ok           0.168 s
+===== STANCMIN  (08/12 16:43)
+   gpu: ok           0.197 s
+===== HS47  (08/12 16:43)
+   gpu: ok           0.200 s
+===== CRESC4  (08/12 16:43)
+   gpu: ok           0.195 s
+===== DUALC2  (08/12 16:43)
+   gpu: ok           0.173 s
+===== SYNTHES2  (08/12 16:43)
+   gpu: ok           0.217 s
+===== HS118  (08/12 16:43)
+   gpu: ok           0.230 s
+===== RK23  (08/12 16:43)
+   gpu: ok           0.207 s
+===== HIMMELBK  (08/12 16:43)
+   gpu: ok           0.212 s
+===== DUALC5  (08/12 16:43)
+   gpu: ok           0.174 s
+===== DEMBO7  (08/12 16:43)
+   gpu: ok           0.281 s
+===== TFI1  (08/12 16:43)
+   gpu: ok           0.182 s
+===== ACOPP14  (08/12 16:43)
+   gpu: ok           1.496 s
+===== DIXCHLNG  (08/12 16:43)
+   gpu: ok           0.241 s
+===== PRIMALC8  (08/12 16:43)
+   gpu: ok           0.438 s
+===== DNIEPER  (08/12 16:43)
+   gpu: ok           0.246 s
+===== GROUPING  (08/12 16:43)
+   gpu: ok           0.200 s
+===== HS100  (08/12 16:43)
+   gpu: ok           0.248 s
+===== HS103  (08/12 16:43)
+   gpu: ok           0.241 s
+===== DIPIGRI  (08/12 16:43)
+   gpu: ok           0.249 s
+===== HS26  (08/12 16:43)
+   gpu: ok           0.239 s
+===== HS109  (08/12 16:43)
+   gpu: ok           0.262 s
+===== DUALC1  (08/12 16:43)
+   gpu: ok           0.170 s
+===== MRIBASIS  (08/12 16:43)
+   gpu: ok           0.248 s
+===== HS90  (08/12 16:43)
+   gpu: ok           0.189 s
+===== HS100MOD  (08/12 16:43)
+   gpu: ok           0.273 s
+===== OPTCNTRL  (08/12 16:43)
+   gpu: ok           0.221 s
+===== PT  (08/12 16:43)
+   gpu: ok           0.179 s
+===== BURKEHAN  (08/12 16:43)
+   gpu: ok           0.166 s
+===== HS102  (08/12 16:43)
+   gpu: ok           0.252 s
+===== PRODPL1  (08/12 16:43)
+   gpu: ok           0.237 s
+===== SSEBNLN  (08/12 16:43)
+   gpu: ok           0.263 s
+===== HS72  (08/12 16:43)
+   gpu: ok           0.201 s
+===== WATER  (08/12 16:43)
+   gpu: ok           0.235 s
+===== HS88  (08/12 16:43)
+   gpu: ok           0.192 s
+===== EXPFITB  (08/12 16:43)
+   gpu: ok           0.269 s
+===== HS101  (08/12 16:43)
+   gpu: ok           0.265 s
+===== EIGMINA  (08/12 16:43)
+   gpu: ok           0.283 s
+===== PRODPL0  (08/12 16:43)
+   gpu: ok           0.220 s
+===== DEGENLPA  (08/12 16:43)
+   gpu: ok           0.328 s
+===== FEEDLOC  (08/12 16:43)
+   gpu: ok           0.208 s
+===== LOOTSMA  (08/12 16:43)
+   gpu: ok           0.183 s
+===== ZAMB2-8  (08/12 16:43)
+   gpu: ok           0.291 s
+===== TENBARS3  (08/12 16:43)
+   gpu: ok           0.326 s
+===== EIGMAXB  (08/12 16:43)
+   gpu: ok           0.277 s
+===== SIPOW4  (08/12 16:43)
+   gpu: ok           0.186 s
+===== TENBARS4  (08/12 16:43)
+   gpu: ok           0.349 s
+===== SIPOW2M  (08/12 16:43)
+   gpu: ok           0.192 s
+===== DUALC8  (08/12 16:44)
+   gpu: ok           0.182 s
+===== HS114  (08/12 16:44)
+   gpu: ok           0.366 s
+===== HS75  (08/12 16:44)
+   gpu: ok           0.299 s
+===== KOWOSBNE  (08/12 16:44)
+   gpu: ok           0.208 s
+===== DALLASM  (08/12 16:44)
+   gpu: ok           3.095 s
+===== EIGMINB  (08/12 16:44)
+   gpu: ok           0.220 s
+===== HS113  (08/12 16:44)
+   gpu: ok           0.307 s
+===== HET-Z  (08/12 16:44)
+   gpu: ok           0.180 s
+===== HS104  (08/12 16:44)
+   gpu: ok           0.203 s
+===== ELATTAR  (08/12 16:44)
+   gpu: ok           0.224 s
+===== HS13  (08/12 16:44)
+   gpu: ok           0.200 s
+===== SPANHYD  (08/12 16:44)
+   gpu: ok           0.230 s
+===== ALJAZZAF  (08/12 16:44)
+   gpu: ok           0.244 s
+===== S365MOD  (08/12 16:44)
+   gpu: ok           0.237 s
+===== HS99  (08/12 16:44)
+   gpu: ok           0.239 s
+===== ZAMB2-9  (08/12 16:44)
+   gpu: ok           0.336 s
+===== SWOPF  (08/12 16:44)
+   gpu: ok           3.010 s
+===== ALLINITC  (08/12 16:44)
+   gpu: ok           0.204 s
+===== TARGUS  (08/12 16:44)
+   gpu: ok           0.373 s
+===== HS89  (08/12 16:44)
+   gpu: ok           0.200 s
+===== SIPOW1M  (08/12 16:44)
+   gpu: ok           0.190 s
+===== DEGENLPB  (08/12 16:44)
+   gpu: ok           0.646 s
+===== ZAMB2-11  (08/12 16:44)
+   gpu: ok           0.469 s
+===== ANTWERP  (08/12 16:44)
+   gpu: ok          57.808 s
+===== ALLINITA  (08/12 16:45)
+   gpu: ok           0.224 s
+===== LEAKNET  (08/12 16:45)
+   gpu: ok         224.626 s
+===== SSEBLIN  (08/12 16:49)
+   gpu: ok           0.267 s
+===== LEWISPOL  (08/12 16:49)
+   gpu: ok          16.992 s
+===== OET1  (08/12 16:49)
+   gpu: ok           0.193 s
+===== STATIC3  (08/12 16:49)
+   gpu: ok           0.167 s
+===== TENBARS1  (08/12 16:49)
+   gpu: ok           0.466 s
+===== DISC2  (08/12 16:49)
+   gpu: ok           0.265 s
+===== NASH  (08/12 16:49)
+   gpu: ok           0.235 s
+===== TRUSPYR2  (08/12 16:49)
+   gpu: ok           0.412 s
+===== NET1  (08/12 16:49)
+   gpu: ok           0.416 s
+===== TRUSPYR1  (08/12 16:49)
+   gpu: ok           0.495 s
+===== DISCS  (08/12 16:49)
+   gpu: ok           3.159 s
+===== TENBARS2  (08/12 16:49)
+   gpu: ok           0.479 s
+===== QPCBLEND  (08/12 16:49)
+   gpu: ok           1.677 s
+===== LAUNCH  (08/12 16:49)
+   gpu: ok           0.683 s
+===== OET3  (08/12 16:49)
+   gpu: ok           0.195 s
+===== ACOPP30  (08/12 16:49)
+   gpu: ok          16.571 s
+===== HS92  (08/12 16:49)
+   gpu: ok           0.219 s
+===== PRIMAL1  (08/12 16:49)
+   gpu: ok           0.448 s
+===== HIMMELBJ  (08/12 16:49)
+   gpu: ok          14.561 s
+===== QPNBLEND  (08/12 16:50)
+   gpu: ok           1.835 s
+===== OPTPRLOC  (08/12 16:50)
+   gpu: ok           0.465 s
+===== HS99EXP  (08/12 16:50)
+   gpu: ok         145.108 s
+===== GOULDQP2  (08/12 16:52)
+   gpu: ok           0.231 s
+===== MODEL  (08/12 16:52)
+   gpu: ok           0.439 s
+===== OET2  (08/12 16:52)
+   gpu: ok           0.204 s
+===== DEGENQP  (08/12 16:52)
+   gpu: ok           0.169 s
+===== ZAMB2-10  (08/12 16:52)
+   gpu: ok           0.803 s
+===== HS85  (08/12 16:52)
+   gpu: ok           0.219 s
+===== OET4  (08/12 16:52)
+   gpu: ok           0.200 s
+===== SIPOW2  (08/12 16:52)
+   gpu: ok           0.191 s
+===== NET2  (08/12 16:52)
+   gpu: ok           0.614 s
+===== SIPOW3  (08/12 16:52)
+   gpu: ok           0.185 s
+===== MANNE  (08/12 16:52)
+   gpu: ok           0.274 s
+===== KSIP  (08/12 16:52)
+   gpu: ok           0.230 s
+===== HS91  (08/12 16:52)
+   gpu: ok           0.210 s
+===== AIRPORT  (08/12 16:52)
+   gpu: ok           0.279 s
+===== ACOPP57  (08/12 16:52)
+   gpu: ok          14.885 s
+===== GMNCASE1  (08/12 16:53)
+   gpu: ok           0.446 s
+===== CORE1  (08/12 16:53)
+   gpu: ok          23.861 s
+===== MESH  (08/12 16:53)
+   gpu: ok           1.970 s
+===== SIPOW1  (08/12 16:53)
+   gpu: ok           0.190 s
+===== EXPFITC  (08/12 16:53)
+   gpu: ok           0.384 s
+===== QPNBOEI2  (08/12 16:53)
+   gpu: ok           5.696 s
+===== TRIMLOSS  (08/12 16:53)
+   gpu: ok           4.111 s
+===== OET6  (08/12 16:53)
+   gpu: ok           0.207 s
+===== MOSARQP2  (08/12 16:53)
+   gpu: ok           0.807 s
+===== STEENBRD  (08/12 16:53)
+   gpu: ok           2.059 s
+===== HS117  (08/12 16:53)
+   gpu: ok           0.544 s
+===== HS116  (08/12 16:53)
+   gpu: ok           2.010 s
+===== GMNCASE3  (08/12 16:53)
+   gpu: ok           0.471 s
+===== GMNCASE2  (08/12 16:53)
+   gpu: ok           0.471 s
+===== MINMAXBD  (08/12 16:53)
+   gpu: ok           0.603 s
+===== BATCH  (08/12 16:53)
+   gpu: ok           0.643 s
+===== STEENBRA  (08/12 16:53)
+   gpu: ok           0.291 s
+===== STEENBRF  (08/12 16:54)
+   gpu: ok           2.074 s
+===== HAGER3  (08/12 16:54)
+   gpu: ok           3.009 s
+===== SINROSNB  (08/12 16:54)
+   gpu: ok           3.650 s
+===== READING6  (08/12 16:54)
+   gpu: ok           1.503 s
+===== QPCBOEI2  (08/12 16:54)
+   gpu: ok           6.969 s
+===== LISWET5  (08/12 16:54)
+   gpu: ok          71.078 s
+===== STEENBRB  (08/12 16:55)
+   gpu: ok           1.773 s
+===== DALLASL  (08/12 16:55)
+   gpu: ok          14.979 s
+===== TABLE8  (08/12 16:55)
+   gpu: ok           0.219 s
+===== SOSQP1  (08/12 16:55)
+   gpu: ok           1.075 s
+===== HYDROELS  (08/12 16:55)
+   gpu: ok           8.434 s
+===== CONCON  (08/12 16:56)
+   gpu: ok           1.403 s
+===== MCONCON  (08/12 16:56)
+   gpu: ok           1.382 s
+===== DTOC1L  (08/12 16:56)
+   gpu: ok           0.246 s
+===== KISSING  (08/12 16:56)
+   gpu: ok           0.323 s
+===== LUKVLI3  (08/12 16:56)
+   gpu: ok           0.434 s
+===== CSFI2  (08/12 16:56)
+   gpu: ok           0.282 s
+===== STEERING  (08/12 16:56)
+   gpu: ok           3.022 s
+===== QPCBOEI1  (08/12 16:56)
+   gpu: ok           1.145 s
+===== KISSING2  (08/12 16:56)
+   gpu: ok           1.293 s
+===== MSS1  (08/12 16:56)
+   gpu: ok           0.198 s
+===== HAGER1  (08/12 16:56)
+   gpu: ok           4.992 s
+===== LAKES  (08/12 16:56)
+   gpu: ok         178.022 s
+===== DECONVC  (08/12 16:59)
+   gpu: ok           0.183 s
+===== DTOC1NA  (08/12 16:59)
+   gpu: ok           0.282 s
+===== QPCSTAIR  (08/12 16:59)
+   gpu: ok           2.559 s
+===== LUKVLE3  (08/12 16:59)
+   gpu: ok           0.278 s
+===== TRO5X5  (08/12 16:59)
+   gpu: ok           7.549 s
+===== DTOC3  (08/12 16:59)
+   gpu: ok           3.192 s
+===== LISWET3  (08/12 16:59)
+   gpu: ok          58.946 s
+===== STEENBRE  (08/12 17:00)
+   gpu: ok           7.654 s
+===== ACOPR30  (08/12 17:00)
+   gpu: ok          16.041 s
+===== DTOC4  (08/12 17:00)
+   gpu: ok           3.630 s
+===== DEGENQPC  (08/12 17:01)
+   gpu: ok           0.206 s
+===== DTOC1NB  (08/12 17:01)
+   gpu: ok           0.293 s
+===== MOSARQP1  (08/12 17:01)
+   gpu: ok          12.472 s
+===== LISWET6  (08/12 17:01)
+   gpu: ok          84.424 s
+===== TABLE7  (08/12 17:02)
+   gpu: ok           3.173 s
+===== ACOPP118  (08/12 17:02)
+   gpu: ok          91.825 s
+===== LUKVLI13  (08/12 17:04)
+   gpu: ok           0.341 s
+===== LISWET4  (08/12 17:04)
+   gpu: ok         107.556 s
+===== HIE1372D  (08/12 17:06)
+   gpu: ok           0.852 s
+===== LUKVLI12  (08/12 17:06)
+   gpu: ok           1.160 s
+===== OET5  (08/12 17:06)
+   gpu: ok           0.532 s
+===== YORKNET  (08/12 17:06)
+   gpu: ok          29.278 s
+===== OPTCTRL3  (08/12 17:06)
+   gpu: ok          30.250 s
+===== OPTCTRL6  (08/12 17:07)
+   gpu: ok          30.397 s
+===== QPNSTAIR  (08/12 17:07)
+   gpu: ok           3.625 s
+===== HELSBY  (08/12 17:07)
+   gpu: timeout   1800.517 s
+===== CORE2  (08/12 17:37)
+   gpu: ok          11.442 s
+===== LUKVLI9  (08/12 17:37)
+   gpu: ok           0.475 s
+===== DTOC1ND  (08/12 17:38)
+   gpu: ok           1.286 s
+===== NET3  (08/12 17:38)
+   gpu: ok           9.489 s
+===== STEENBRG  (08/12 17:38)
+   gpu: ok           3.855 s
+===== AGG  (08/12 17:38)
+   gpu: ok         471.171 s
+===== PRIMAL2  (08/12 17:46)
+   gpu: ok           0.552 s
+===== BIGBANK  (08/12 17:46)
+   gpu: ok         122.463 s
+===== SPIN2OP  (08/12 17:48)
+   gpu: ok          34.856 s
+===== LUKVLE9  (08/12 17:48)
+   gpu: ok           0.667 s
+===== BLOCKQP1  (08/12 17:48)
+   gpu: ok           0.252 s
+===== OET7  (08/12 17:48)
+   gpu: ok           0.223 s
+===== LUKVLI14  (08/12 17:48)
+   gpu: ok           0.329 s
+===== BLOCKQP2  (08/12 17:48)
+   gpu: ok           4.889 s
+===== ORTHRGDS  (08/12 17:48)
+   gpu: ok           0.424 s
+===== PRIMAL3  (08/12 17:48)
+   gpu: ok           2.410 s
+===== JANNSON3  (08/12 17:48)
+   gpu: ok           0.461 s
+===== UBH1  (08/12 17:49)
+   gpu: ok          71.516 s
+===== DTOC1NC  (08/12 17:50)
+   gpu: ok           0.358 s
+===== ACOPR14  (08/12 17:50)
+   gpu: ok           1.043 s
+===== JANNSON4  (08/12 17:50)
+   gpu: ok           4.758 s
+===== GRIDNETB  (08/12 17:50)
+   gpu: ok           1.330 s
+===== QPNBAND  (08/12 17:50)
+   gpu: ok           0.318 s
+===== HAGER4  (08/12 17:50)
+   gpu: ok           7.978 s
+===== ORTHREGD  (08/12 17:50)
+   gpu: ok           0.432 s
+===== HAIFAM  (08/12 17:50)
+   gpu: ok         125.311 s
+===== GMNCASE4  (08/12 17:52)
+   gpu: ok           0.791 s
+===== LUKVLI7  (08/12 17:52)
+   gpu: ok           0.842 s
+===== MADSSCHJ  (08/12 17:52)
+   gpu: ok           1.961 s
+===== A0ESDNDL  (08/12 17:52)
+   gpu: ok           7.520 s
+===== DTOC2  (08/12 17:52)
+   gpu: ok          35.486 s
+===== A0ENDNDL  (08/12 17:53)
+   gpu: ok           8.115 s
+===== GOULDQP3  (08/12 17:53)
+   gpu: ok           0.303 s
+===== A0ENINDL  (08/12 17:53)
+   gpu: ok           6.648 s
+===== A0ESINDL  (08/12 17:53)
+   gpu: ok           6.952 s
+===== TWIRISM1  (08/12 17:53)
+   gpu: ok           1.745 s
+===== A2ESINDL  (08/12 17:53)
+   gpu: ok           7.022 s
+===== A2ENINDL  (08/12 17:54)
+   gpu: ok           8.125 s
+===== HAGER2  (08/12 17:54)
+   gpu: ok           3.564 s
+===== A5NSSNSM  (08/12 17:54)
+   gpu: ok           1.657 s
+===== A0NSDSDS  (08/12 17:54)
+   gpu: ok           1.497 s
+===== A5NSDSDM  (08/12 17:54)
+   gpu: ok           1.503 s
+===== LEUVEN7  (08/12 17:54)
+   gpu: ok           0.955 s
+===== CHAIN  (08/12 17:54)
+   gpu: ok         118.965 s
+===== A5ESDNDL  (08/12 17:56)
+   gpu: ok           7.242 s
+===== A5ENDNDL  (08/12 17:56)
+   gpu: ok           7.009 s
+===== STEENBRC  (08/12 17:56)
+   gpu: ok           2.615 s
+===== LISWET7  (08/12 17:56)
+   gpu: timeout   1800.468 s
+===== ORTHREGC  (08/12 18:26)
+   gpu: ok           0.590 s
+===== ORTHREGF  (08/12 18:26)
+   gpu: ok           0.491 s
+===== A5ENINDL  (08/12 18:26)
+   gpu: ok           9.282 s
+===== A2ESDNDL  (08/12 18:26)
+   gpu: ok           7.301 s
+===== LISWET1  (08/12 18:27)
+   gpu: timeout   1800.477 s
+===== LUKVLI11  (08/12 18:57)
+   gpu: ok           0.388 s
+===== CHARDIS1  (08/12 18:57)
+   gpu: ok          16.661 s
+===== LUKVLE1  (08/12 18:57)
+   gpu: ok           0.510 s
+===== A5ESINDL  (08/12 18:57)
+   gpu: ok          14.857 s
+===== DTOC5  (08/12 18:57)
+   gpu: ok           9.949 s
+===== A2ENDNDL  (08/12 18:57)
+   gpu: ok          13.921 s
+===== DEGTRIDL  (08/12 18:58)
+   gpu: ok           0.574 s
+===== SAWPATH  (08/12 18:58)
+   gpu: ok           0.715 s
+===== LISWET2  (08/12 18:58)
+   gpu: ok         254.889 s
+===== LUKVLE6  (08/12 19:02)
+   gpu: ok           0.407 s
+===== LUKVLE16  (08/12 19:02)
+   gpu: ok           0.465 s
+===== GRIDNETA  (08/12 19:02)
+   gpu: ok           4.152 s
+===== ACOPR57  (08/12 19:02)
+   gpu: ok          22.325 s
+===== LUKVLE11  (08/12 19:02)
+   gpu: ok           0.530 s
+===== BRIDGEND  (08/12 19:02)
+   gpu: timeout   1800.474 s
+===== QPBAND  (08/12 19:32)
+   gpu: ok           0.844 s
+===== GRIDNETH  (08/12 19:33)
+   gpu: ok           1.440 s
+===== GRIDNETE  (08/12 19:33)
+   gpu: ok           1.404 s
+===== LUKVLI16  (08/12 19:33)
+   gpu: ok           1.342 s
+===== HS87  (08/12 19:33)
+   gpu: ok           0.242 s
+===== HUES-MOD  (08/12 19:33)
+   gpu: ok          10.056 s
+===== SOSQP2  (08/12 19:33)
+   gpu: ok          63.493 s
+===== QPNBOEI1  (08/12 19:34)
+   gpu: ok           6.568 s
+===== ORTHRDM2  (08/12 19:34)
+   gpu: ok           0.574 s
+===== EIGENA2  (08/12 19:34)
+   gpu: ok           0.245 s
+===== HYDROELM  (08/12 19:34)
+   gpu: ok          12.902 s
+===== HUESTIS  (08/12 19:34)
+   gpu: ok          11.388 s
+===== JJTABEL3  (08/12 19:34)
+   gpu: ok          19.059 s
+===== GRIDNETG  (08/12 19:35)
+   gpu: ok           5.541 s
+===== LUKVLI2  (08/12 19:35)
+   gpu: ok           0.738 s
+===== GILBERT  (08/12 19:35)
+   gpu: ok          13.035 s
+===== UBH5  (08/12 19:35)
+   gpu: ok         305.061 s
+===== LUKVLI10  (08/12 19:40)
+   gpu: ok           0.907 s
+===== GRIDNETD  (08/12 19:40)
+   gpu: ok           4.574 s
+===== HVYCRASH  (08/12 19:40)
+   gpu: ok           2.773 s
+===== LISWET11  (08/12 19:40)
+   gpu: timeout   1800.464 s
+===== ACOPP300  (08/12 20:10)
+   gpu: ok        1436.297 s
+===== C-RELOAD  (08/12 20:34)
+   gpu: ok           7.377 s
+===== LINCONT  (08/12 20:34)
+   gpu: ok         213.848 s
+===== AUG2DC  (08/12 20:38)
+   gpu: ok           0.560 s
+===== TABLE1  (08/12 20:38)
+   gpu: ok           2.307 s
+===== TABLE6  (08/12 20:38)
+   gpu: ok           2.155 s
+===== LISWET10  (08/12 20:38)
+   gpu: timeout   1800.471 s
+===== LUKVLI18  (08/12 21:08)
+   gpu: ok           7.142 s
+===== HIE1327D  (08/12 21:08)
+   gpu: ok           1.154 s
+===== READING9  (08/12 21:08)
+   gpu: ok          57.588 s
+===== LUKVLI6  (08/12 21:09)
+   gpu: ok           1.691 s
+===== CRESC100  (08/12 21:09)
+   gpu: ok           2.228 s
+===== CRESC50  (08/12 21:09)
+   gpu: ok           3.367 s
+===== LUKVLE10  (08/12 21:09)
+   gpu: ok           0.462 s
+===== GRIDNETC  (08/12 21:09)
+   gpu: ok           3.811 s
+===== LUKVLE2  (08/12 21:10)
+   gpu: ok           0.746 s
+===== ZAMB2  (08/12 21:10)
+   gpu: ok           4.052 s
+===== STNQP1  (08/12 21:10)
+   gpu: ok           0.838 s
+===== READING1  (08/12 21:10)
+   gpu: ok          67.573 s
+===== AUG2D  (08/12 21:11)
+   gpu: ok           0.800 s
+===== TRO4X4  (08/12 21:11)
+   gpu: ok           4.428 s
+===== ORTHRGDM  (08/12 21:11)
+   gpu: ok           0.833 s
+===== HS106  (08/12 21:11)
+   gpu: ok          23.899 s
+===== LUKVLI4  (08/12 21:11)
+   gpu: ok           2.756 s
+===== AUG2DCQP  (08/12 21:11)
+   gpu: ok           0.809 s
+===== LUKVLE13  (08/12 21:11)
+   gpu: ok           1.729 s
+===== ORTHREGE  (08/12 21:11)
+   gpu: ok          21.306 s
+===== HANGING  (08/12 21:12)
+   gpu: ok          26.795 s
+===== BLOCKQP4  (08/12 21:12)
+   gpu: ok          61.509 s
+===== LISWET8  (08/12 21:13)
+   gpu: timeout   1800.490 s
+===== LUKVLE5  (08/12 21:43)
+   gpu: ok           0.764 s
+===== GRIDNETF  (08/12 21:43)
+   gpu: ok           3.614 s
+===== SMMPSF  (08/12 21:43)
+   gpu: ok          11.542 s
+===== DTOC6  (08/12 21:44)
+   gpu: ok          23.060 s
+===== GRIDNETI  (08/12 21:44)
+   gpu: ok           3.602 s
+===== HIER13  (08/12 21:44)
+   gpu: ok           0.445 s
+===== LUKVLI15  (08/12 21:44)
+   gpu: ok         600.526 s
+===== CATENARY  (08/12 21:54)
+   gpu: ok          24.696 s
+===== BRAINPC3  (08/12 21:55)
+   gpu: ok          36.287 s
+===== PINENE  (08/12 21:55)
+   gpu: ok         506.509 s
+===== BRAINPC1  (08/12 22:04)
+   gpu: ok          21.125 s
+===== LUKVLE4  (08/12 22:04)
+   gpu: ok           2.818 s
+===== BRAINPC5  (08/12 22:04)
+   gpu: ok          86.226 s
+===== ORTHREGA  (08/12 22:05)
+   gpu: ok           0.989 s
+===== LEUVEN1  (08/12 22:05)
+   gpu: ok        1126.214 s
+===== STNQP2  (08/12 22:24)
+   gpu: ok           1.469 s
+===== MPC7  (08/12 22:24)
+   gpu: timeout   1800.411 s
+===== STCQP1  (08/12 22:54)
+   gpu: ok           2.507 s
+===== BRAINPC4  (08/12 22:54)
+   gpu: ok         243.389 s
+===== NGONE  (08/12 22:58)
+   gpu: ok           4.959 s
+===== MPC13  (08/12 22:58)
+   gpu: timeout   1800.373 s
+===== LISWET9  (08/12 23:29)
+   gpu: timeout   1800.485 s
+===== MPC14  (08/12 23:59)
+   gpu: timeout   1800.400 s
+===== MPC9  (09/12 00:29)
+   gpu: timeout   1800.406 s
+===== MPC12  (09/12 00:59)
+   gpu: timeout   1800.390 s
+===== BRAINPC0  (09/12 01:29)
+   gpu: ok          39.921 s
+===== BRAINPC7  (09/12 01:29)
+   gpu: ok          40.865 s
+===== RDW2D52U  (09/12 01:30)
+   gpu: ok          21.217 s
+===== MINPERM  (09/12 01:30)
+   gpu: ok           0.228 s
+===== A4X12  (09/12 01:30)
+   gpu: ok         151.639 s
+===== BLOCKQP3  (09/12 01:33)
+   gpu: ok         563.536 s
+===== ORTHRDS2  (09/12 01:42)
+   gpu: ok           1.944 s
+===== LUKVLI17  (09/12 01:42)
+   gpu: ok          46.830 s
+===== LUKVLE7  (09/12 01:43)
+   gpu: ok           5.239 s
+===== LUKVLE12  (09/12 01:43)
+   gpu: ok          13.161 s
+===== MPC15  (09/12 01:43)
+   gpu: timeout   1800.421 s
+===== MPC6  (09/12 02:13)
+   gpu: timeout   1800.421 s
+===== BRAINPC6  (09/12 02:44)
+   gpu: ok         340.313 s
+===== SSNLBEAM  (09/12 02:49)
+   gpu: ok        1189.330 s
+===== MPC8  (09/12 03:09)
+   gpu: timeout   1800.423 s
+===== PORTSQP  (09/12 03:39)
+   gpu: ok           0.589 s
+===== HADAMARD  (09/12 03:39)
+   gpu: ok          73.824 s
+===== BRAINPC8  (09/12 03:40)
+   gpu: ok          68.782 s
+===== A0NSDSDL  (09/12 03:41)
+   gpu: ok          36.701 s
+===== POLYGON  (09/12 03:42)
+   gpu: ok          13.291 s
+===== STCQP2  (09/12 03:42)
+   gpu: ok           1.080 s
+===== AUG2DQP  (09/12 03:42)
+   gpu: ok           1.014 s
+===== MINC44  (09/12 03:42)
+   gpu: ok           4.172 s
+===== HYDROELL  (09/12 03:42)
+   gpu: ok           2.894 s
+===== BRAINPC9  (09/12 03:42)
+   gpu: ok          95.196 s
+===== PRIMAL4  (09/12 03:44)
+   gpu: ok           1.607 s
+===== ROTDISC  (09/12 03:44)
+   gpu: timeout   1800.537 s
+===== EIGENACO  (09/12 04:14)
+   gpu: ok           1.588 s
+===== ACOPR118  (09/12 04:14)
+   gpu: ok         173.792 s
+===== TRO3X3  (09/12 04:17)
+   gpu: ok           1.750 s
+===== MPC16  (09/12 04:17)
+   gpu: timeout   1800.419 s
+===== AUG3DC  (09/12 04:47)
+   gpu: ok           0.495 s
+===== MPC2  (09/12 04:47)
+   gpu: timeout   1800.450 s
+===== TRO6X2  (09/12 05:17)
+   gpu: ok           0.378 s
+===== RDW2D52F  (09/12 05:17)
+   gpu: ok        1302.386 s
+===== RDW2D52B  (09/12 05:39)
+   gpu: timeout   1800.055 s
+===== READING3  (09/12 06:09)
+   gpu: ok         649.627 s
+===== A0NNDNDL  (09/12 06:20)
+   gpu: ok         223.343 s
+===== NCVXQP5  (09/12 06:24)
+   gpu: ok           1.964 s
+===== MPC5  (09/12 06:24)
+   gpu: timeout   1800.438 s
+===== HIER133D  (09/12 06:54)
+   gpu: ok           1.080 s
+===== HIER133E  (09/12 06:54)
+   gpu: ok           1.067 s
+===== HIER133A  (09/12 06:54)
+   gpu: ok           1.073 s
+===== MPC11  (09/12 06:54)
+   gpu: timeout   1800.432 s
+===== BLOCKQP5  (09/12 07:24)
+   gpu: ok         393.913 s
+===== GASOIL  (09/12 07:30)
+   gpu: ok         456.211 s
+===== LUKVLE14  (09/12 07:38)
+   gpu: ok           7.294 s
+===== MARINE  (09/12 07:38)
+   gpu: ok          80.331 s
+===== BRAINPC2  (09/12 07:39)
+   gpu: timeout   1800.434 s
+===== POWELL20  (09/12 08:10)
+   gpu: ok         549.250 s
+===== ORBIT2  (09/12 08:19)
+   gpu: ok         199.544 s
+===== AUG3DCQP  (09/12 08:22)
+   gpu: ok           0.777 s
+===== NCVXQP4  (09/12 08:22)
+   gpu: ok           1.919 s
+===== NCVXQP6  (09/12 08:22)
+   gpu: ok           4.742 s
+===== ACOPR300  (09/12 08:22)
+   gpu: ok         739.155 s
+===== SNAKE  (09/12 08:34)
+   gpu: ok          40.712 s
+===== SREADIN3  (09/12 08:35)
+   gpu: ok         238.986 s
+===== LISWET12  (09/12 08:39)
+--- retomada 09/12 15:23
+===== LISWET12  (09/12 15:23)
+   gpu: timeout   1800.534 s
+===== CATMIX  (09/12 15:53)
+   gpu: timeout   1800.428 s
+===== LUKVLI8  (09/12 16:23)
+   gpu: timeout   1800.406 s
+===== MPC4  (09/12 16:53)
+   gpu: timeout   1800.380 s
+===== CAMSHAPE  (09/12 17:23)
+   gpu: ok         575.693 s
+===== CVXQP2  (09/12 17:33)
+   gpu: ok           1.619 s
+===== ELEC  (09/12 17:33)
+   gpu: ok           3.386 s
+===== TRO11X3  (09/12 17:33)
+   gpu: ok           0.935 s
+===== CAR2  (09/12 17:33)
+   gpu: ok          69.545 s
+===== LCH  (09/12 17:34)
+   gpu: ok          75.579 s
+===== CRESC132  (09/12 17:35)
+   gpu: ok           6.632 s
+===== LEUVEN2  (09/12 17:35)
+   gpu: timeout   1800.271 s
+===== READING7  (09/12 18:05)
+   gpu: ok          36.523 s
+===== ZIGZAG  (09/12 18:06)
+   gpu: ok          31.274 s
+===== A0NSDSIL  (09/12 18:07)
+   gpu: timeout   1800.033 s
+===== YAO  (09/12 18:37)
+   gpu: timeout   1800.438 s
+===== METHANOL  (09/12 19:07)
+   gpu: ok           5.595 s
+===== LUKVLI5  (09/12 19:07)
+   gpu: ok           1.896 s
+===== CATENA  (09/12 19:07)
+   gpu: ok          68.638 s
+===== CLNLBEAM  (09/12 19:08)
+   gpu: ok         412.244 s
+===== READING5  (09/12 19:15)
+   gpu: timeout   1800.456 s
+===== DRUGDISE  (09/12 19:45)
+   gpu: timeout   1800.454 s
+===== MPC10  (09/12 20:15)
+   gpu: timeout   1800.353 s
+===== TWIRIMD1  (09/12 20:45)
+   gpu: ok          43.239 s
+===== A2NSDSDL  (09/12 20:46)
+   gpu: ok         170.974 s
+===== A0NNSNSL  (09/12 20:48)
+   gpu: ok         218.102 s
+===== LUKVLE18  (09/12 20:52)
+   gpu: ok           5.692 s
+===== A0NSDSSL  (09/12 20:52)
+   gpu: ok          99.357 s
+===== ROBOTARM  (09/12 20:54)
+   gpu: ok         831.420 s
+===== LUKVLE17  (09/12 21:08)
+   gpu: ok           7.876 s
+===== A5NNSNSL  (09/12 21:08)
+   gpu: ok         344.957 s
+===== A0NSSSSL  (09/12 21:14)
+   gpu: ok          87.870 s
+===== A0NNDNIL  (09/12 21:15)
+   gpu: ok        1603.075 s
+===== MPC3  (09/12 21:42)
+   gpu: timeout   1800.337 s
+===== A2NSDSSL  (09/12 22:12)
+   gpu: ok         228.780 s
+===== A5NSDSDL  (09/12 22:16)
+   gpu: ok         305.709 s
+===== A2NNSNSL  (09/12 22:21)
+   gpu: ok         381.311 s
+===== NINENEW  (09/12 22:27)
+   gpu: ok           1.451 s
+===== A2NSSSSL  (09/12 22:27)
+   gpu: ok         300.427 s
+===== A5NNDNSL  (09/12 22:32)
+   gpu: ok        1786.663 s
+===== A5NSSSSL  (09/12 23:02)
+   gpu: ok         434.756 s
+===== SVANBERG  (09/12 23:09)
+   gpu: ok         883.249 s
+===== NCVXQP1  (09/12 23:24)
+   gpu: ok          10.611 s
+===== A0ESSNDL  (09/12 23:24)
+   gpu: ok           6.610 s
+===== A0ENSNDL  (09/12 23:24)
+   gpu: ok           6.268 s
+===== DRUGDIS  (09/12 23:24)
+   gpu: timeout   1800.559 s
+===== A5NSDSSL  (09/12 23:54)
+   gpu: ok         569.868 s
+===== A2NNDNSL  (10/12 00:04)
+   gpu: ok         470.135 s
+===== AUG3D  (10/12 00:12)
+   gpu: ok           0.619 s
+===== EG3  (10/12 00:12)
+   gpu: ok           3.380 s
+===== CORKSCRW  (10/12 00:12)
+   gpu: ok          30.813 s
+===== READING2  (10/12 00:12)
+   gpu: timeout   1800.462 s
+===== COSHFUN  (10/12 00:42)
+   gpu: ok         225.656 s
+===== TRO21X5  (10/12 00:46)
+   gpu: ok         104.035 s
+===== RDW2D51F  (10/12 00:48)
+   gpu: ok          19.650 s
+===== RDW2D51U  (10/12 00:48)
+   gpu: ok          42.847 s
+===== NCVXQP7  (10/12 00:49)
+   gpu: ok          10.834 s
+===== A0NNDNSL  (10/12 00:49)
+   gpu: ok         106.875 s
+===== TRAINH  (10/12 00:51)
+   gpu: timeout   1800.421 s
+===== TABLE3  (10/12 01:21)
+   gpu: ok          21.909 s
+===== NINE12  (10/12 01:22)
+   gpu: ok           1.685 s
+===== AUG3DQP  (10/12 01:22)
+   gpu: ok           0.770 s
+===== HIER16  (10/12 01:22)
+   gpu: ok           0.557 s
+===== BTS4  (10/12 01:22)
+   gpu: ok           3.302 s
+===== A5NNDNDL  (10/12 01:22)
+   gpu: timeout   1800.028 s
+===== LUKVLE15  (10/12 01:52)
+   gpu: ok         671.776 s
+===== A2NNDNDL  (10/12 02:03)
+   gpu: timeout   1800.026 s
+===== NCVXQP8  (10/12 02:33)
+   gpu: ok          16.794 s
+===== NINE5D  (10/12 02:33)
+   gpu: ok           2.526 s
+===== BLOWEYC  (10/12 02:33)
+   gpu: timeout   1800.175 s
+===== HAIFAL  (10/12 03:03)
+   gpu: ok          10.171 s
+===== TOYSARAH  (10/12 03:03)
+   gpu: ok         201.543 s
+===== TWO5IN6  (10/12 03:07)
+   gpu: ok           1.516 s
+===== HIER163A  (10/12 03:07)
+   gpu: ok           2.712 s
+===== BLOWEYB  (10/12 03:07)
+   gpu: timeout   1800.184 s
+===== HIER163D  (10/12 03:37)
+   gpu: ok           2.595 s
+===== BRITGAS  (10/12 03:37)
+   gpu: ok         767.208 s
+===== BLOWEYA  (10/12 03:50)
+   gpu: timeout   1800.188 s
+===== READING4  (10/12 04:20)
+   gpu: ok        1650.619 s
+===== READING8  (10/12 04:47)
+   gpu: ok           0.594 s
+===== LUKVLI1  (10/12 04:47)
+   gpu: ok         263.731 s
+===== NCVXQP2  (10/12 04:52)
+   gpu: ok         106.056 s
+===== ROSEPETAL2  (10/12 04:53)
+   gpu: ok          95.127 s
+===== ROSEPETAL  (10/12 04:55)
+   gpu: ok          14.802 s
+===== LIPPERT2  (10/12 04:55)
+   gpu: ok           9.047 s
+===== OSORIO  (10/12 04:56)
+   gpu: ok           0.731 s
+===== TRAINF  (10/12 04:56)
+   gpu: ok         140.877 s
+===== GPP  (10/12 04:58)
+   gpu: ok         193.232 s
+===== CONT5-QP  (10/12 05:01)
+   gpu: timeout   1800.153 s
+===== GLIDER  (10/12 05:31)
+   gpu: timeout   1800.351 s
+===== A5ESSNDL  (10/12 06:01)
+   gpu: ok           8.406 s
+===== OPTCDEG3  (10/12 06:01)
+   gpu: ok         309.161 s
+===== A5ENSNDL  (10/12 06:07)
+   gpu: ok         478.896 s
+===== OPTCDEG2  (10/12 06:14)
+   gpu: ok         853.971 s
+===== SAROMM  (10/12 06:29)
+   gpu: ok         240.776 s
+===== ROCKET  (10/12 06:33)
+   gpu: ok        1159.609 s
+===== CVXQP3  (10/12 06:52)
+   gpu: ok          43.074 s
+===== TWIRIBG1  (10/12 06:53)
+   gpu: ok        1538.008 s
+===== A2ENSNDL  (10/12 07:19)
+   gpu: ok          59.120 s
+===== A2ESSNDL  (10/12 07:19)
+   gpu: ok           7.365 s
+===== NUFFIELD  (10/12 07:20)
+   gpu: timeout   1800.355 s
+===== ALLINQP  (10/12 07:50)
+   gpu: ok        1792.170 s
+===== SYNPOP24  (10/12 08:20)
+   gpu: ok          94.648 s
+===== LEUVEN5  (10/12 08:21)
+   gpu: timeout   1800.030 s
+===== LEUVEN3  (10/12 08:51)
+   gpu: timeout   1800.033 s
+===== TRO41X9  (10/12 09:21)
+   gpu: ok         165.207 s
+===== A5NNDNIL  (10/12 09:24)
+   gpu: timeout   1800.034 s
+===== LEUVEN6  (10/12 09:54)
+   gpu: timeout   1800.029 s
+===== CVXQP1  (10/12 10:24)
+   gpu: ok         191.943 s
+===== MSS2  (10/12 10:27)
+   gpu: ok         286.075 s
+===== DIXCHLNV  (10/12 10:32)
+   gpu: timeout   1800.029 s
+===== DITTERT  (10/12 11:02)
+   gpu: ok           0.212 s
+===== LEUVEN4  (10/12 11:02)
+   gpu: timeout   1800.043 s
+===== SPINOP  (10/12 11:32)
+   gpu: ok        1515.987 s
+===== MSS3  (10/12 11:57)
+   gpu: ok           6.204 s
+===== EIGENB2  (10/12 11:57)
+   gpu: ok         174.305 s
+===== EIGENBCO  (10/12 12:00)
+   gpu: ok         453.684 s
+===== MPC1  (10/12 12:08)
+   gpu: timeout   1800.252 s
+===== EIGENC2  (10/12 12:38)
+   gpu: ok          34.809 s
+===== EIGENCCO  (10/12 12:38)
+   gpu: ok          92.252 s
+===== LUBRIF  (10/12 12:40)
+   gpu: ok           0.832 s
+===== LUBRIFC  (10/12 12:40)
+   gpu: ok           0.826 s
+===== SARO  (10/12 12:40)
+   gpu: ok        1184.833 s
+===== NCVXQP3  (10/12 13:00)
+   gpu: ok        1310.900 s
+===== NCVXQP9  (10/12 13:22)
+   gpu: timeout   1800.451 s
+===== LUKVLE8  (10/12 13:52)
+   gpu: timeout   1800.481 s
+===== JUNKTURN  (10/12 14:22)
+   gpu: timeout   1800.247 s
+===== CBS  (10/12 14:52)
+   gpu: ok           4.146 s
+===== LOBSTERZ  (10/12 14:52)
+   gpu: timeout   1800.286 s
+===== DALE  (10/12 15:22)
+   gpu: ok           5.005 s
+===== CONT6-QQ  (10/12 15:22)
+   gpu: ok         342.880 s
+===== LIPPERT1  (10/12 15:28)
+   gpu: ok         173.344 s
+===== GAUSSELM  (10/12 15:31)
+   gpu: ok           1.637 s
+===== OPTMASS  (10/12 15:31)
+   gpu: timeout   1800.290 s
+===== FIVE20C  (10/12 16:01)
+   gpu: ok           7.105 s
+===== FIVE20B  (10/12 16:01)
+   gpu: ok           5.489 s
+===== A2NNDNIL  (10/12 16:01)
+   gpu: timeout   1800.033 s
+===== A2NSDSIL  (10/12 16:31)
+   gpu: timeout   1800.029 s
+===== A5NSDSIL  (10/12 17:01)
+   gpu: ok        1627.764 s
+===== NET4  (10/12 17:28)
+   gpu: ok          94.843 s
+===== TWOD  (10/12 17:30)
+   gpu: timeout   1800.091 s
+===== PDE1  (10/12 18:00)
+   gpu: ok          33.190 s
+===== PORTSNQP  (10/12 18:00)
+   gpu: ok           0.195 s
+===== PDE2  (10/12 18:00)
+   gpu: ok          42.078 s
+===== BDRY2  (10/12 18:01)
+   gpu: timeout   1800.034 s
+run-medicao: fim de lista_tabela.txt (10/12 18:31)

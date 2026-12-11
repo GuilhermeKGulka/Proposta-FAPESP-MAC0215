@@ -1,0 +1,34 @@
+# Resultados do Algencan-CG
+
+Todas as rodadas foram feitas na máquina AMD: RX 9070 XT, Ryzen 9 7900, 30 GB, gfortran 16.2.1. Os problemas são do CUTEst, da lista da `table-nlp.txt`. O tempo é de parede (`t_solve` = chamada ao Algencan; `t_total` = processo inteiro).
+
+## Estrutura
+
+- `rodadas/<data>_<nome>/`: uma pasta por rodada encerrada, com:
+  - `resultados.csv`: uma linha por execução, com as colunas do `medicao.txt`;
+  - `feitos.done`: controle de retomada do `run-medicao.sh`;
+  - `ambiente.txt`: data, commit, máquina, preset, limite e observações;
+  - `*.log`: a saída do `run-medicao.sh`. Os logs de cada execução ficam em `build/<dir>/logs/`, fora do git;
+  - `resumo.*`, quando houver.
+- `amd-<variante>.{csv,done}` e `amd-<variante>_ambiente.txt` na raiz de `resultados/`: rodadas **ativas**. O `run-medicao.sh` escreve aqui, e a rodada é movida para `rodadas/` quando termina.
+- `tabela_mestra.csv`: uma linha por problema e um grupo de colunas por variante (`<v>_st`, `_istop`, `_kkt`, `_t`, `_tt`, `_outiter`, `_totiter`, `_f`), em ordem decrescente de tempo do Algencan. É gerada por `../tabela_mestra.py`, que também diz onde está cada variante.
+- `analises/<data>/`: resumos, controles e gráficos derivados.
+
+## Rodadas
+
+| Pasta (ou arquivo ativo) | Variante (chave na tabela mestra) | Binário e macros | Lista | Limite | Situação |
+|---|---|---|---|---|---|
+| `rodadas/2026-12-08_validacao` | — | `algencan_cpu` × `algencan_gpu` | `validacao.txt` (22) | 600 s | encerrada |
+| `rodadas/2026-12-08_gpu-sem-acel` | `gpu`: GPU-CG, JᵀJ montado, sem Newton-KKT | `algencan_gpu` | `lista_tabela.txt` (733) | 1800 s | encerrada |
+| `rodadas/2026-12-10_algencan-ref` | `ref`: Algencan 4.0.0 (Newton-KKT, MA57) | `algencan_ma57` (`ALGENCAN_REF`) | `lista_tabela.txt` (733) | 1800 s | encerrada. No início rodou em paralelo com a GPU |
+| `rodadas/2026-12-10_cpu-sem-acel` | `cpu`: CPU-CG, JᵀJ montado, sem Newton-KKT | `algencan_cpu` | `lista_cpu.txt` (563) | 1800 s | encerrada |
+| `rodadas/2026-12-10_gpu-nk` | `gnk`: GPU-CG + Newton-KKT, JᵀJ montado | `algencan_gpunk` (`ALGENCAN_NEWTKKT`) | `lista_newtkkt.txt` (627) e depois `lista_fora.txt` (68) | 300 s | pausada (505 feitos), substituída pela `gnj` |
+| `rodadas/2026-12-11_validacao-jv` | `vcj`/`vgj`: CPU × GPU, JᵀJ sem montar, sem Newton-KKT | `algencan_cpujv` × `algencan_gpujv` (`ALGENCAN_JTJV`) | `validacao.txt` (parcial) e `validacao_jv.txt` (12) | 300 s | encerrada |
+| `amd-gpunkjv.csv` | `gnj`: GPU-CG + Newton-KKT, JᵀJ sem montar | `algencan_gpunkjv` (`ALGENCAN_NEWTKKT` + `ALGENCAN_JTJV`) | `lista_gpunkjv.txt` (376, Algencan ≥ 0,1 s, decrescente) | 120 s | **ativa** desde 11/12 02:54 |
+| `amd-cpujv.csv` | `cpj`: CPU-CG, JᵀJ sem montar, sem Newton-KKT | `algencan_cpujv` (`ALGENCAN_JTJV`) | `lista_gpunkjv.txt` | 120 s | **ativa** desde 11/12 03:36, em paralelo com a `gnj` |
+
+## Observações
+
+- Na `gpu-nk`, 62 problemas falharam ao compilar porque os fontes foram editados durante a rodada. As marcações foram retiradas, e esses problemas não estão no CSV.
+- Na `gnj`, 5 problemas abortaram com `ierr -97` na primeira versão da fase de viabilidade. Foram retirados e refeitos (ver `../CHANGELOG.md`, 11/12).
+- **Não edite fontes (`sources/`, `../gencan-cg-standalone-gpu/sources/`) com uma rodada ativa:** cada problema recompila. Também não edite o `run-medicao.sh` enquanto ele roda.

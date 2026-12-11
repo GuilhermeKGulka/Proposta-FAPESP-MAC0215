@@ -1,0 +1,8 @@
+data: 2026-12-08T13:44:13-03:00
+commit: 0bbb9de (com alteracoes locais)
+cpu: AMD Ryzen 9 7900 12-Core Processor
+memoria: 30 GB
+gfortran: GNU Fortran (GCC) 16.2.1 20260819 (Red Hat 16.2.1-2)
+GPU[0]		: Card Series: 		AMD Radeon RX 9070 XT
+GPU[1]		: Card Series: 		AMD Ryzen 9 7900 12-Core Processor
+preset: amd-medicao, MODOS=cpu gpu, LIMITE=600s (0 = sem limite), sem aceleracao Newton-KKT

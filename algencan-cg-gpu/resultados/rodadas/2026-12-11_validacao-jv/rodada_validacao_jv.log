@@ -1,0 +1,37 @@
+===== OPTCTRL6  (11/12 02:38)
+   cpujv: ok         107.359 s
+   gpujv: ok          59.432 s
+===== SOSQP2  (11/12 02:41)
+   cpujv: ok           0.294 s
+   gpujv: ok           0.570 s
+===== ORTHRGDS  (11/12 02:41)
+   cpujv: ok           7.947 s
+   gpujv: ok           4.170 s
+===== DTOC1NC  (11/12 02:41)
+   cpujv: ok           0.422 s
+   gpujv: ok           0.451 s
+===== HUESTIS  (11/12 02:41)
+   cpujv: ok           0.050 s
+   gpujv: ok           0.255 s
+===== HUES-MOD  (11/12 02:41)
+   cpujv: ok           0.054 s
+   gpujv: ok           0.247 s
+===== GILBERT  (11/12 02:41)
+   cpujv: ok           0.084 s
+   gpujv: ok           0.305 s
+===== CHARDIS1  (11/12 02:41)
+   cpujv: ok           7.252 s
+   gpujv: ok           7.568 s
+===== C-RELOAD  (11/12 02:41)
+   cpujv: ok           0.212 s
+   gpujv: ok           6.629 s
+===== PORTSQP  (11/12 02:41)
+   cpujv: ok           0.808 s
+   gpujv: ok           1.005 s
+===== DEGTRIDL  (11/12 02:41)
+   cpujv: ok         113.643 s
+   gpujv: ok          12.979 s
+===== JANNSON3  (11/12 02:44)
+   cpujv: ok           0.096 s
+   gpujv: ok           0.268 s
+run-medicao: fim de validacao_jv.txt (11/12 02:44)
