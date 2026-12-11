@@ -169,3 +169,21 @@ Decomposição do `t_solve`:
 - resto (lógica do Gencan, pré-condicionador, cópia do J, laço externo, fase de viabilidade) = `t_solve − t_eval − (t_nkkt − t_eval_nk) − t_cg − t_prep`.
 
 Validação: HS10 com o mesmo resultado nos três alvos e os campos novos coerentes. O build `amd` (sem a macro) compila.
+
+## 2026-12-11 — opções `ALGENCAN_ACEL` e `PRECOND` (comparação dos pré-condicionadores sem aceleração)
+
+Na reunião de 11/12 ficou decidido testar o Algencan-CG sem a aceleração Newton-KKT, na CPU e na GPU. Os padrões continuam os do original: com aceleração e com o pré-condicionador de referência.
+
+| Arquivo | Mudança |
+|---|---|
+| `CMakeLists.txt` | `-DALGENCAN_ACEL=OFF` define `ALGENCAN_SEM_ACEL`. `-DPRECOND=ref\|semdiag\|nenhum` define `LSSIT_PRECOND_SEMDIAG` ou `LSSIT_SEM_PRECOND`. As duas opções valem para `algencan_cpu`/`algencan_gpu` e ficam no cache do build. |
+| `sources/algencan.f90` | O bloco Newton-KKT do `algencanb` (de "Trying Newton-KKT" até o `memevrestore`) fica sob `#ifndef ALGENCAN_SEM_ACEL`. |
+| `../gencan-cg-standalone-gpu/sources/lssit.f90` | Variantes no `comphpre` (ver `docs/CHANGELOG_GPU.md`). |
+| `run-precond.sh`, `lista_precond.txt`, `compara_precond.py` | Rodada em sequência, sem paralelismo: por problema, as três variantes em GPU e CPU, via `run-medicao.sh` com um build por variante (`build/pc_<v>`). A análise sai em Markdown. |
+| `../docs/orientador/` | Patches sobre o Algencan 4.0.0 e o Gencan-CG de referência, `compila.sh` (só CPU, sem CMake) e `PRECOND.md`, com as instruções para o orientador. |
+
+Validação:
+- `compare-cpu-ref.sh`: 0 diferenças; `run-tests.sh`: 9/9.
+- AUG3DQP com aceleração, iterações internas: `ref` 64 (CPU) e 69 (GPU); `semdiag` e `nenhum` 51 nos dois modos. É o mesmo resultado do controle feito com cópias dos fontes.
+- AUG3DQP com `ALGENCAN_ACEL=OFF`: 0 tentativas do Newton-KKT.
+- Fontes originais mais os patches de `docs/orientador/`, compilados pelo `compila.sh`: idênticos ao build pelo CMake (AUG3DQP, `ACEL=OFF PRECOND=semdiag`).

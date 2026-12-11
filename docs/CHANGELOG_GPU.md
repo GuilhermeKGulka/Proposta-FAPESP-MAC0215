@@ -249,3 +249,13 @@ Resultados de referência (os da fase 6 serão comparados com eles):
   - `compare-cpu-ref.sh` com 0 diferenças;
   - `test_cgm_gpu` OK;
   - `algencan_cpujv` contra `algencan_gpujv` nos 13 problemas pequenos da `validacao.txt` e em 12 problemas do regime denso (`algencan-cg-gpu/resultados/validacao-jv.csv`).
+
+### 2026-12-11 — variantes do pré-condicionador no `comphpre` (macros de teste)
+- **Arquivo/rotina:** `sources/lssit.f90`, `comphpre`.
+- **O que mudou (em relação a `gencan-cg-standalone/`):** dois blocos curtos, ativados só por macros de teste; sem elas o código é o da referência.
+  - `LSSIT_PRECOND_SEMDIAG`: o laço que soma ρ·diag(JᵀJ) ao `pdiag` não roda (`pdiag = 0`, como no modo comprimido).
+  - `LSSIT_SEM_PRECOND`: o `comphpre` devolve `inform = 1` logo no início, e o Gencan chama o `cgm` sem pré-condicionador.
+
+  São as únicas macros neste arquivo que não são `GENCAN_GPU`/`GENCAN_TIMING`, uma exceção pedida pelo usuário para a comparação com o orientador.
+- **Por quê:** no Algencan-CG (modo não comprimido), o termo ρ·diag(JᵀJ) explica regressões (EG3, LUKVLI5, LCH). Na reunião de 11/12 ficou decidido testar sem aceleração e comparar os pré-condicionadores. Ver `docs/orientador/PRECOND.md`.
+- **Validação:** `compare-cpu-ref.sh` com 0 diferenças; `run-tests.sh` 9/9. As variantes reproduzem o controle feito com cópias dos fontes (AUG3DQP).
