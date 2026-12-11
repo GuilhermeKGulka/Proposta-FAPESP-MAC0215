@@ -1,0 +1,325 @@
+===== LUKVLE8  (11/12 02:54)
+   gpunkjv: timeout    120.008 s
+===== PDE1  (11/12 02:56)
+   gpunkjv: timeout    120.031 s
+===== EIGENBCO  (11/12 02:58)
+   gpunkjv: timeout    120.031 s
+===== LEUVEN4  (11/12 03:00)
+   gpunkjv: timeout    120.034 s
+===== SARO  (11/12 03:02)
+   gpunkjv: timeout    120.037 s
+===== EIGENB2  (11/12 03:04)
+   gpunkjv: ok          49.598 s
+===== CONT6-QQ  (11/12 03:05)
+   gpunkjv: ok          74.069 s
+===== DITTERT  (11/12 03:06)
+   gpunkjv: ok           0.236 s
+===== LOBSTERZ  (11/12 03:06)
+   gpunkjv: timeout    120.046 s
+===== FIVE20C  (11/12 03:08)
+   gpunkjv: timeout    120.033 s
+===== MSS2  (11/12 03:10)
+   gpunkjv: ok          45.810 s
+===== LIPPERT1  (11/12 03:11)
+   gpunkjv: timeout    120.034 s
+===== TRO41X9  (11/12 03:13)
+   gpunkjv: ok           1.032 s
+===== A2NNDNIL  (11/12 03:13)
+   gpunkjv: ok          40.708 s
+===== SPINOP  (11/12 03:14)
+   gpunkjv: timeout    120.040 s
+===== NUFFIELD  (11/12 03:16)
+   gpunkjv: timeout    120.043 s
+===== DIXCHLNV  (11/12 03:18)
+   gpunkjv: ok          79.652 s
+===== NCVXQP9  (11/12 03:19)
+   gpunkjv: timeout    120.047 s
+===== NET4  (11/12 03:21)
+   gpunkjv: ok          92.876 s
+===== EIGENCCO  (11/12 03:23)
+pausada 11/12 03:2x para corrigir feasgencan (ierr -97 com hlnnzmax = nnz(H_L))
+retomada 11/12 03:26 com evalhsqf sem montar J^T J; refeitos: CONT6-QQ DITTERT TRO41X9 A2NNDNIL NET4 
+===== CONT6-QQ  (11/12 03:26)
+   gpunkjv: timeout    120.037 s
+===== DITTERT  (11/12 03:28)
+   gpunkjv: ok           0.257 s
+===== TRO41X9  (11/12 03:28)
+   gpunkjv: ok           2.692 s
+===== A2NNDNIL  (11/12 03:28)
+   gpunkjv: ok          42.004 s
+===== NET4  (11/12 03:28)
+   gpunkjv: ok          98.731 s
+===== EIGENCCO  (11/12 03:30)
+   gpunkjv: ok         116.670 s
+===== LEUVEN6  (11/12 03:32)
+   gpunkjv: timeout    120.038 s
+===== LEUVEN5  (11/12 03:34)
+   gpunkjv: timeout    120.037 s
+===== LEUVEN3  (11/12 03:36)
+   gpunkjv: timeout    120.040 s
+===== A5NNDNIL  (11/12 03:38)
+   gpunkjv: ok          32.495 s
+===== JUNKTURN  (11/12 03:39)
+   gpunkjv: timeout    120.047 s
+===== TWIRIBG1  (11/12 03:41)
+   gpunkjv: timeout    120.043 s
+===== EIGENC2  (11/12 03:43)
+   gpunkjv: ok          13.201 s
+===== SYNPOP24  (11/12 03:43)
+   gpunkjv: ok          14.785 s
+===== ROCKET  (11/12 03:43)
+   gpunkjv: timeout    120.054 s
+===== OPTCDEG3  (11/12 03:45)
+   gpunkjv: timeout    120.057 s
+===== CONT5-QP  (11/12 03:47)
+   gpunkjv: timeout    120.050 s
+===== FIVE20B  (11/12 03:49)
+   gpunkjv: ok          82.886 s
+===== READING4  (11/12 03:51)
+   gpunkjv: timeout    120.051 s
+===== ALLINQP  (11/12 03:53)
+   gpunkjv: timeout    120.045 s
+===== MPC1  (11/12 03:55)
+   gpunkjv: timeout    120.052 s
+===== SAROMM  (11/12 03:57)
+   gpunkjv: ok          54.702 s
+===== GLIDER  (11/12 03:58)
+   gpunkjv: timeout    120.041 s
+===== NCVXQP3  (11/12 04:00)
+   gpunkjv: timeout    120.051 s
+===== LUKVLI1  (11/12 04:02)
+   gpunkjv: timeout    120.039 s
+===== OPTCDEG2  (11/12 04:04)
+   gpunkjv: timeout    120.058 s
+===== CVXQP1  (11/12 04:06)
+   gpunkjv: timeout    120.052 s
+===== A2ESSNDL  (11/12 04:08)
+   gpunkjv: ok           3.277 s
+===== A2ENSNDL  (11/12 04:08)
+   gpunkjv: ok           3.732 s
+===== GPP  (11/12 04:08)
+   gpunkjv: timeout    120.031 s
+===== TRAINF  (11/12 04:10)
+   gpunkjv: ok          84.039 s
+===== A5ENSNDL  (11/12 04:11)
+   gpunkjv: ok           3.493 s
+===== BRITGAS  (11/12 04:11)
+   gpunkjv: ok          75.528 s
+===== A5ESSNDL  (11/12 04:13)
+   gpunkjv: ok           3.488 s
+===== DALE  (11/12 04:13)
+   gpunkjv: ok           1.814 s
+===== CBS  (11/12 04:13)
+   gpunkjv: ok           2.943 s
+===== A2NNDNDL  (11/12 04:13)
+   gpunkjv: ok          64.857 s
+===== TRO21X5  (11/12 04:14)
+   gpunkjv: ok          13.318 s
+===== CVXQP3  (11/12 04:14)
+   gpunkjv: ok          79.043 s
+===== A5NNDNDL  (11/12 04:15)
+   gpunkjv: ok          59.321 s
+===== ROSEPETAL  (11/12 04:16)
+   gpunkjv: ok          46.407 s
+===== READING8  (11/12 04:17)
+   gpunkjv: ok           5.209 s
+===== NCVXQP2  (11/12 04:17)
+   gpunkjv: ok          88.285 s
+===== LUKVLE15  (11/12 04:19)
+   gpunkjv: timeout    120.052 s
+===== BLOWEYB  (11/12 04:21)
+   gpunkjv: timeout    120.049 s
+===== A0NNDNSL  (11/12 04:23)
+   gpunkjv: ok           6.690 s
+===== BTS4  (11/12 04:23)
+   gpunkjv: ok          34.479 s
+===== BLOWEYC  (11/12 04:23)
+   gpunkjv: timeout    120.049 s
+===== ROSEPETAL2  (11/12 04:25)
+   gpunkjv: ok          24.861 s
+===== A5NSDSSL  (11/12 04:26)
+   gpunkjv: ok          13.919 s
+===== OSORIO  (11/12 04:26)
+   gpunkjv: ok           0.867 s
+===== COSHFUN  (11/12 04:26)
+   gpunkjv: timeout    120.040 s
+===== A2NNDNSL  (11/12 04:28)
+   gpunkjv: ok          15.287 s
+===== RDW2D51F  (11/12 04:28)
+   gpunkjv: ok          24.462 s
+===== TRAINH  (11/12 04:29)
+   gpunkjv: timeout    120.055 s
+===== A2NSDSIL  (11/12 04:31)
+   gpunkjv: ok          40.386 s
+===== BLOWEYA  (11/12 04:32)
+   gpunkjv: timeout    120.050 s
+===== TOYSARAH  (11/12 04:34)
+   gpunkjv: ok          50.231 s
+===== CORKSCRW  (11/12 04:34)
+   gpunkjv: ok          58.927 s
+===== READING2  (11/12 04:35)
+   gpunkjv: timeout    120.050 s
+===== A5NNDNSL  (11/12 04:37)
+   gpunkjv: ok          25.029 s
+===== A2NSDSSL  (11/12 04:38)
+   gpunkjv: ok          11.473 s
+===== RDW2D51U  (11/12 04:38)
+   gpunkjv: ok          32.410 s
+===== SVANBERG  (11/12 04:39)
+   gpunkjv: timeout    120.045 s
+===== A5NSSSSL  (11/12 04:41)
+   gpunkjv: ok          10.298 s
+===== NCVXQP8  (11/12 04:41)
+   gpunkjv: ok          21.781 s
+===== HIER163D  (11/12 04:41)
+   gpunkjv: ok          15.668 s
+===== HIER163A  (11/12 04:42)
+   gpunkjv: ok          15.357 s
+===== A2NSSSSL  (11/12 04:42)
+   gpunkjv: ok           8.007 s
+===== CLNLBEAM  (11/12 04:42)
+   gpunkjv: timeout    120.050 s
+===== A5NSDSDL  (11/12 04:44)
+   gpunkjv: ok          18.713 s
+===== A0NSDSSL  (11/12 04:44)
+   gpunkjv: ok           9.128 s
+===== DRUGDIS  (11/12 04:45)
+   gpunkjv: timeout    120.042 s
+===== A5NSDSIL  (11/12 04:47)
+   gpunkjv: ok          21.517 s
+===== A2NNSNSL  (11/12 04:47)
+   gpunkjv: ok          10.654 s
+===== A0NNDNIL  (11/12 04:47)
+   gpunkjv: ok          26.950 s
+===== YAO  (11/12 04:48)
+   gpunkjv: timeout    120.047 s
+===== AUG3DQP  (11/12 04:50)
+   gpunkjv: ok           6.918 s
+===== NINE5D  (11/12 04:50)
+   gpunkjv: ok          11.037 s
+===== A0NSSSSL  (11/12 04:50)
+   gpunkjv: ok           6.595 s
+===== A2NSDSDL  (11/12 04:50)
+   gpunkjv: ok          15.683 s
+===== LUKVLE17  (11/12 04:50)
+   gpunkjv: ok          19.860 s
+===== LUKVLI15  (11/12 04:51)
+   gpunkjv: timeout    120.044 s
+===== EG3  (11/12 04:53)
+   gpunkjv: timeout    120.029 s
+===== TWO5IN6  (11/12 04:55)
+   gpunkjv: ok          10.507 s
+===== AUG3D  (11/12 04:55)
+   gpunkjv: ok           6.493 s
+===== LUKVLE18  (11/12 04:55)
+   gpunkjv: ok          17.775 s
+===== ROBOTARM  (11/12 04:55)
+   gpunkjv: timeout    120.041 s
+===== A5NNSNSL  (11/12 04:57)
+   gpunkjv: ok          10.180 s
+===== A0NNSNSL  (11/12 04:57)
+   gpunkjv: ok           6.548 s
+===== NCVXQP7  (11/12 04:58)
+   gpunkjv: ok          17.645 s
+===== NINE12  (11/12 04:58)
+   gpunkjv: ok          10.906 s
+===== TABLE3  (11/12 04:58)
+   gpunkjv: ok          39.200 s
+===== A0NSDSIL  (11/12 04:59)
+   gpunkjv: ok          46.668 s
+===== LUKVLI5  (11/12 04:59)
+   gpunkjv: timeout    120.051 s
+===== TWIRIMD1  (11/12 05:01)
+   gpunkjv: ok         104.298 s
+===== A0ENSNDL  (11/12 05:03)
+   gpunkjv: ok           1.609 s
+===== A0ESSNDL  (11/12 05:03)
+   gpunkjv: ok           1.608 s
+===== HAIFAL  (11/12 05:03)
+   gpunkjv: ok          14.642 s
+===== DRUGDISE  (11/12 05:04)
+   gpunkjv: timeout    120.054 s
+===== LEUVEN2  (11/12 05:06)
+   gpunkjv: timeout    120.055 s
+===== CRESC132  (11/12 05:08)
+   gpunkjv: ok           5.639 s
+===== METHANOL  (11/12 05:08)
+   gpunkjv: timeout    120.048 s
+===== CATENA  (11/12 05:10)
+   gpunkjv: ok          90.357 s
+===== LCH  (11/12 05:11)
+   gpunkjv: timeout    120.057 s
+===== CAR2  (11/12 05:13)
+   gpunkjv: ok          71.657 s
+===== HIER16  (11/12 05:14)
+   gpunkjv: ok           7.958 s
+===== MPC11  (11/12 05:15)
+   gpunkjv: timeout    120.053 s
+===== LUKVLI17  (11/12 05:17)
+   gpunkjv: timeout    120.046 s
+===== LUKVLI8  (11/12 05:19)
+   gpunkjv: timeout    120.051 s
+===== NCVXQP1  (11/12 05:21)
+   gpunkjv: ok          13.585 s
+===== MPC10  (11/12 05:21)
+   gpunkjv: timeout    120.054 s
+===== ZIGZAG  (11/12 05:23)
+   gpunkjv: ok          36.277 s
+===== MPC6  (11/12 05:23)
+   gpunkjv: timeout    120.056 s
+===== A0NNDNDL  (11/12 05:25)
+   gpunkjv: ok          17.073 s
+===== LUKVLE14  (11/12 05:26)
+   gpunkjv: ok          14.489 s
+===== LISWET12  (11/12 05:26)
+   gpunkjv: timeout    120.055 s
+===== ACOPR300  (11/12 05:28)
+   gpunkjv: timeout    120.055 s
+===== GASOIL  (11/12 05:30)
+   gpunkjv: ok          61.625 s
+===== MPC3  (11/12 05:31)
+   gpunkjv: timeout    120.052 s
+===== ORBIT2  (11/12 05:33)
+   gpunkjv: timeout    120.052 s
+===== MARINE  (11/12 05:35)
+   gpunkjv: ok          28.945 s
+===== CAMSHAPE  (11/12 05:36)
+   gpunkjv: timeout    120.051 s
+===== POWELL20  (11/12 05:38)
+   gpunkjv: ok          28.214 s
+===== BLOCKQP5  (11/12 05:38)
+   gpunkjv: ok           0.380 s
+===== READING7  (11/12 05:38)
+   gpunkjv: ok           2.098 s
+===== NINENEW  (11/12 05:38)
+   gpunkjv: ok           4.598 s
+===== READING5  (11/12 05:38)
+   gpunkjv: ok          67.626 s
+===== EIGENACO  (11/12 05:39)
+   gpunkjv: ok           5.074 s
+===== ELEC  (11/12 05:39)
+   gpunkjv: ok           9.183 s
+===== READING3  (11/12 05:40)
+   gpunkjv: timeout    120.052 s
+===== LUKVLI18  (11/12 05:42)
+   gpunkjv: ok          83.293 s
+===== READING1  (11/12 05:43)
+   gpunkjv: ok          36.640 s
+===== MPC2  (11/12 05:44)
+   gpunkjv: timeout    120.046 s
+===== MPC5  (11/12 05:46)
+   gpunkjv: timeout    120.045 s
+===== PORTSQP  (11/12 05:48)
+   gpunkjv: ok           3.613 s
+===== ROTDISC  (11/12 05:48)
+   gpunkjv: timeout    120.046 s
+===== ACOPR118  (11/12 05:50)
+   gpunkjv: ok         109.495 s
+===== RDW2D52B  (11/12 05:51)
+   gpunkjv: ok           4.673 s
+===== RDW2D52F  (11/12 05:52)
+   gpunkjv: ok           4.651 s
+===== AUG2DQP  (11/12 05:52)
+   gpunkjv: ok           6.671 s
+===== MPC4  (11/12 05:52)
+pausada 11/12 05:54 a pedido (155 de 376); interrompido em MPC4

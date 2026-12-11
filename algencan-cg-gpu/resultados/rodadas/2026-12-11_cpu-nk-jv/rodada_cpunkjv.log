@@ -1,0 +1,192 @@
+===== LUKVLE8  (11/12 03:48)
+   cpunkjv: timeout    120.006 s
+===== PDE1  (11/12 03:50)
+   cpunkjv: timeout    120.012 s
+===== EIGENBCO  (11/12 03:52)
+   cpunkjv: timeout    120.007 s
+===== LEUVEN4  (11/12 03:54)
+   cpunkjv: timeout    120.006 s
+===== SARO  (11/12 03:56)
+   cpunkjv: timeout    120.003 s
+===== EIGENB2  (11/12 03:58)
+   cpunkjv: timeout    120.004 s
+===== CONT6-QQ  (11/12 04:00)
+   cpunkjv: timeout    120.003 s
+===== DITTERT  (11/12 04:02)
+   cpunkjv: ok           0.072 s
+===== LOBSTERZ  (11/12 04:02)
+   cpunkjv: timeout    120.006 s
+===== FIVE20C  (11/12 04:04)
+   cpunkjv: timeout    120.008 s
+===== MSS2  (11/12 04:06)
+   cpunkjv: ok          67.353 s
+===== LIPPERT1  (11/12 04:07)
+   cpunkjv: timeout    120.006 s
+===== TRO41X9  (11/12 04:09)
+   cpunkjv: ok           1.683 s
+===== A2NNDNIL  (11/12 04:09)
+   cpunkjv: ok         107.305 s
+===== SPINOP  (11/12 04:11)
+   cpunkjv: timeout    120.003 s
+===== NUFFIELD  (11/12 04:13)
+   cpunkjv: timeout    120.003 s
+===== DIXCHLNV  (11/12 04:15)
+   cpunkjv: ok         119.065 s
+===== NCVXQP9  (11/12 04:17)
+   cpunkjv: timeout    120.004 s
+===== NET4  (11/12 04:19)
+   cpunkjv: timeout    120.008 s
+===== EIGENCCO  (11/12 04:21)
+   cpunkjv: timeout    120.007 s
+===== LEUVEN6  (11/12 04:23)
+   cpunkjv: timeout    120.005 s
+===== LEUVEN5  (11/12 04:25)
+   cpunkjv: timeout    120.005 s
+===== LEUVEN3  (11/12 04:27)
+   cpunkjv: timeout    120.006 s
+===== A5NNDNIL  (11/12 04:29)
+   cpunkjv: ok          81.704 s
+===== JUNKTURN  (11/12 04:31)
+   cpunkjv: timeout    120.004 s
+===== TWIRIBG1  (11/12 04:33)
+   cpunkjv: timeout    120.005 s
+===== EIGENC2  (11/12 04:35)
+   cpunkjv: ok          36.986 s
+===== SYNPOP24  (11/12 04:35)
+   cpunkjv: ok           5.763 s
+===== ROCKET  (11/12 04:35)
+   cpunkjv: timeout    120.003 s
+===== OPTCDEG3  (11/12 04:37)
+   cpunkjv: timeout    120.003 s
+===== CONT5-QP  (11/12 04:39)
+   cpunkjv: timeout    120.006 s
+===== FIVE20B  (11/12 04:42)
+   cpunkjv: timeout    120.004 s
+===== READING4  (11/12 04:44)
+   cpunkjv: timeout    120.003 s
+===== ALLINQP  (11/12 04:46)
+   cpunkjv: timeout    120.003 s
+===== MPC1  (11/12 04:48)
+   cpunkjv: timeout    120.003 s
+===== SAROMM  (11/12 04:50)
+   cpunkjv: ok          69.422 s
+===== GLIDER  (11/12 04:51)
+   cpunkjv: timeout    120.003 s
+===== NCVXQP3  (11/12 04:53)
+   cpunkjv: timeout    120.004 s
+===== LUKVLI1  (11/12 04:55)
+   cpunkjv: timeout    120.003 s
+===== OPTCDEG2  (11/12 04:57)
+   cpunkjv: timeout    120.003 s
+===== CVXQP1  (11/12 04:59)
+   cpunkjv: timeout    120.004 s
+===== A2ESSNDL  (11/12 05:01)
+   cpunkjv: ok           3.095 s
+===== A2ENSNDL  (11/12 05:01)
+   cpunkjv: ok           3.330 s
+===== GPP  (11/12 05:01)
+   cpunkjv: timeout    120.007 s
+===== TRAINF  (11/12 05:03)
+   cpunkjv: ok          56.820 s
+===== A5ENSNDL  (11/12 05:04)
+   cpunkjv: ok           3.265 s
+===== BRITGAS  (11/12 05:04)
+   cpunkjv: ok           2.774 s
+===== A5ESSNDL  (11/12 05:04)
+   cpunkjv: ok           3.487 s
+===== DALE  (11/12 05:04)
+   cpunkjv: ok           3.156 s
+===== CBS  (11/12 05:04)
+   cpunkjv: ok           3.607 s
+===== A2NNDNDL  (11/12 05:04)
+   cpunkjv: timeout    120.006 s
+===== TRO21X5  (11/12 05:06)
+   cpunkjv: ok           2.804 s
+===== CVXQP3  (11/12 05:06)
+   cpunkjv: timeout    120.004 s
+===== A5NNDNDL  (11/12 05:08)
+   cpunkjv: timeout    120.006 s
+===== ROSEPETAL  (11/12 05:10)
+   cpunkjv: ok          46.763 s
+===== READING8  (11/12 05:11)
+   cpunkjv: ok          14.171 s
+===== NCVXQP2  (11/12 05:11)
+   cpunkjv: timeout    120.004 s
+===== LUKVLE15  (11/12 05:13)
+   cpunkjv: timeout    120.003 s
+===== BLOWEYB  (11/12 05:15)
+   cpunkjv: timeout    120.003 s
+===== A0NNDNSL  (11/12 05:17)
+   cpunkjv: ok          17.220 s
+===== BTS4  (11/12 05:18)
+   cpunkjv: ok          73.424 s
+===== BLOWEYC  (11/12 05:19)
+   cpunkjv: timeout    120.003 s
+===== ROSEPETAL2  (11/12 05:21)
+   cpunkjv: ok          23.491 s
+===== A5NSDSSL  (11/12 05:21)
+   cpunkjv: ok          14.136 s
+===== OSORIO  (11/12 05:22)
+   cpunkjv: ok           0.671 s
+===== COSHFUN  (11/12 05:22)
+   cpunkjv: timeout    120.003 s
+===== A2NNDNSL  (11/12 05:24)
+   cpunkjv: ok          41.510 s
+===== RDW2D51F  (11/12 05:24)
+   cpunkjv: ok          41.495 s
+===== TRAINH  (11/12 05:25)
+   cpunkjv: timeout    120.003 s
+===== A2NSDSIL  (11/12 05:27)
+   cpunkjv: timeout    120.006 s
+===== BLOWEYA  (11/12 05:29)
+   cpunkjv: timeout    120.003 s
+===== TOYSARAH  (11/12 05:31)
+   cpunkjv: ok          34.067 s
+===== CORKSCRW  (11/12 05:32)
+   cpunkjv: ok          83.732 s
+===== READING2  (11/12 05:33)
+   cpunkjv: timeout    120.004 s
+===== A5NNDNSL  (11/12 05:35)
+   cpunkjv: ok          70.658 s
+===== A2NSDSSL  (11/12 05:36)
+   cpunkjv: ok          14.761 s
+===== RDW2D51U  (11/12 05:36)
+   cpunkjv: timeout    120.011 s
+===== SVANBERG  (11/12 05:39)
+   cpunkjv: timeout    120.003 s
+===== A5NSSSSL  (11/12 05:41)
+   cpunkjv: ok          16.350 s
+===== NCVXQP8  (11/12 05:41)
+   cpunkjv: ok          57.394 s
+===== HIER163D  (11/12 05:42)
+   cpunkjv: ok          17.291 s
+===== HIER163A  (11/12 05:42)
+   cpunkjv: ok          16.529 s
+===== A2NSSSSL  (11/12 05:42)
+   cpunkjv: ok          14.737 s
+===== CLNLBEAM  (11/12 05:43)
+   cpunkjv: timeout    120.003 s
+===== A5NSDSDL  (11/12 05:45)
+   cpunkjv: ok          24.333 s
+===== A0NSDSSL  (11/12 05:45)
+   cpunkjv: ok          12.614 s
+===== DRUGDIS  (11/12 05:45)
+   cpunkjv: timeout    120.003 s
+===== A5NSDSIL  (11/12 05:47)
+   cpunkjv: ok          47.099 s
+===== A2NNSNSL  (11/12 05:48)
+   cpunkjv: ok          11.164 s
+===== A0NNDNIL  (11/12 05:48)
+   cpunkjv: timeout    120.004 s
+===== YAO  (11/12 05:50)
+   cpunkjv: timeout    120.003 s
+===== AUG3DQP  (11/12 05:52)
+   cpunkjv: ok           7.641 s
+===== NINE5D  (11/12 05:52)
+   cpunkjv: ok          24.572 s
+===== A0NSSSSL  (11/12 05:53)
+   cpunkjv: ok          11.670 s
+===== A2NSDSDL  (11/12 05:53)
+   cpunkjv: ok          21.722 s
+===== LUKVLE17  (11/12 05:53)
+pausada 11/12 05:54 a pedido (95 de 376); interrompido em LUKVLE17

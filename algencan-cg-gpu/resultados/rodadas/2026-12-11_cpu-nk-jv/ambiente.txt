@@ -1,0 +1,9 @@
+data: 2026-12-11T03:48:38-03:00
+commit: 8a8b59c (com alteracoes locais)
+cpu: AMD Ryzen 9 7900 12-Core Processor
+memoria: 30 GB
+gfortran: GNU Fortran (GCC) 16.2.1 20260819 (Red Hat 16.2.1-2)
+GPU[0]		: Card Series: 		AMD Radeon RX 9070 XT
+GPU[1]		: Card Series: 		AMD Ryzen 9 7900 12-Core Processor
+preset: amd-medicao, MODOS=cpunkjv, LIMITE=120s (0 = sem limite); cpu/gpu sem aceleracao Newton-KKT, ma57 com
+obs: CPU-CG + Newton-KKT + J^T J sem montar (par de CPU da amd-gpunkjv); mesma lista e limite, em paralelo com ela
