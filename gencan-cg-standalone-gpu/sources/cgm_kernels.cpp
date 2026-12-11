@@ -178,6 +178,18 @@ __global__ void k_scatter(int hne, const double* v, const int* p1, const int* p2
   }
 }
 
+// modo nao comprimido (J^T J sem montar): vfull[ifr[i]-1] = v[i]
+__global__ void k_face_scatter(int nfr, const int* ifr, const double* v, double* vfull) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i < nfr) vfull[ifr[i] - 1] = v[i];
+}
+
+// y[i] += rho * w[ifr[i]-1]
+__global__ void k_face_gather_axpy(int nfr, double rho, const int* ifr, const double* w, double* y) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i < nfr) y[i] += rho * w[ifr[i] - 1];
+}
+
 static inline int nblocks(int n) {
   int b = (n + BS - 1) / BS;
   if (b < 1) b = 1;
@@ -219,6 +231,14 @@ void launch_cgm_update(int n, double coef, double macheps, const double* p, cons
 }
 void launch_scatter(int hne, const double* v, const int* p1, const int* p2, double* val) {
   hipLaunchKernelGGL(k_scatter, dim3((hne + 255) / 256), dim3(256), 0, 0, hne, v, p1, p2, val);
+  HIPCHK();
+}
+void launch_face_scatter(int nfr, const int* ifr, const double* v, double* vfull) {
+  hipLaunchKernelGGL(k_face_scatter, dim3((nfr + 255) / 256), dim3(256), 0, 0, nfr, ifr, v, vfull);
+  HIPCHK();
+}
+void launch_face_gather_axpy(int nfr, double rho, const int* ifr, const double* w, double* y) {
+  hipLaunchKernelGGL(k_face_gather_axpy, dim3((nfr + 255) / 256), dim3(256), 0, 0, nfr, rho, ifr, w, y);
   HIPCHK();
 }
 }

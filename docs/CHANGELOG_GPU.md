@@ -231,3 +231,21 @@ Resultados de referência (os da fase 6 serão comparados com eles):
   - `HIP_PLATFORM=nvidia` em AUTO com a macro: compila só a CPU;
   - `pequena.txt` com `amd-medicao`: contagens e `f` idênticos às tabelas da fase 6 nos dois modos, e `t_cg + t_prep ≤ t_solve` em todos.
   - **[NÃO VERIFICADO]** build `nvidia-medicao`.
+
+### 2026-12-11 — modo não comprimido na GPU: `H v + ρ Jᵀ(J v)` sem montar `JᵀJ`
+- **Arquivo/rotina:**
+  - `sources/lssit.f90`: `preparehv`, só o bloco `#ifdef GENCAN_GPU`;
+  - `sources/lssit_gpu.f90`: tipo, `lssit_gpu_spmv`, `lssit_gpu_free` e as rotinas novas `lssit_gpu_prepare_jac`, `lssit_gpu_nojac`, `jac_init`, `setup_jac` e `teardown_jac`;
+  - `sources/cgm_kernels.cpp`: `k_face_scatter` e `k_face_gather_axpy`;
+  - `sources/cgm_gpu.f90`: sai o `stop` de `precond` com `m + p > 0`.
+- **O que mudou (em relação a `gencan-cg-standalone/`):**
+  - O caminho da GPU passa a aceitar o modo não comprimido do `lssit` de referência (`compressed = .false.`, `constrin`, `jsta`/`jlen`/`jvar`/`jval`, `rho`), que antes só existia na CPU (`computetruehv`).
+  - O `J` fica na GPU em CSR, com os índices **originais** das variáveis, junto com `Jᵀ`, que é montado por contagem por coluna. A face não compacta o `J`. Em vez disso, `v` (nfr) é espalhado num vetor de tamanho n, com zeros nas variáveis fixas; depois vêm `t = J v` e `w = Jᵀ t`, e por fim `hv(i) += ρ w(ifr(i))`.
+  - O padrão de `J`/`Jᵀ` só é refeito quando `jlen` ou `jvar` mudam. Em todo passo, os `jne` valores vão para a GPU, e um kernel (`launch_scatter`) os espalha em `Jᵀ`.
+  - O pré-condicionador não muda: o `pdiag` do `comphpre` já inclui `ρ diag(JᵀJ)`.
+  - No modo comprimido (o Gencan isolado e o Algencan sem `ALGENCAN_JTJV`), `has_j = .false.` e o comportamento é o anterior.
+- **Por quê:** o profiling do HUESTIS com `gprof` mostrou cerca de 70% do tempo em montar `JᵀJ` (`evalhal` + `collapse` + `removenull`). Ver `algencan-cg-gpu/CHANGELOG.md`, 11/12.
+- **Validação (AMD, 11/12):**
+  - `compare-cpu-ref.sh` com 0 diferenças;
+  - `test_cgm_gpu` OK;
+  - `algencan_cpujv` contra `algencan_gpujv` nos 13 problemas pequenos da `validacao.txt` e em 12 problemas do regime denso (`algencan-cg-gpu/resultados/validacao-jv.csv`).

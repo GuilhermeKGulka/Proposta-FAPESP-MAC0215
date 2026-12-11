@@ -94,7 +94,8 @@ contains
 
     corr = .false.;  sty = 1.0d0;  psmdyty = 0.0d0
     if (precond) then
-      if (lssit%m + lssit%p /= 0) stop 'cgm_gpu: precond so com m = p = 0'
+      ! m + p > 0 (modo nao comprimido): pdiag ja traz rho diag(J^T J) do comphpre,
+      ! em indices originais, como o applyhpre do cgm usa
       sty = lssit%sty
       corr = lssit%sameface .and. sty > sqrt(epsilon(1.0d0)) * lssit%seucn * lssit%yeucn
       if (corr) psmdyty = lssit%psmdyty

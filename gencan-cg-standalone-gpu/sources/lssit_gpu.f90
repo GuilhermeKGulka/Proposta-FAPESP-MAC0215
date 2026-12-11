@@ -23,7 +23,8 @@ module lssit_gpu_mod
   use hipsparse_generic
   implicit none
   private
-  public :: lssit_gpu_type, lssit_gpu_prepare, lssit_gpu_spmv, lssit_gpu_free
+  public :: lssit_gpu_type, lssit_gpu_prepare, lssit_gpu_spmv, lssit_gpu_free, &
+            lssit_gpu_prepare_jac, lssit_gpu_nojac
 
   real(c_double), target, save :: one = 1.0d0, zero = 0.0d0
 
@@ -33,6 +34,19 @@ module lssit_gpu_mod
       import :: c_int, c_ptr
       integer(c_int), value :: hne
       type(c_ptr), value :: v, p1, p2, val
+    end subroutine
+    ! cgm_kernels.cpp: vfull(ifr(i)) = v(i), i = 1..nfr
+    subroutine launch_face_scatter(nfr, ifr, v, vfull) bind(C, name="launch_face_scatter")
+      import :: c_int, c_ptr
+      integer(c_int), value :: nfr
+      type(c_ptr), value :: ifr, v, vfull
+    end subroutine
+    ! cgm_kernels.cpp: y(i) = y(i) + rho * w(ifr(i)), i = 1..nfr
+    subroutine launch_face_gather_axpy(nfr, rho, ifr, w, y) bind(C, name="launch_face_gather_axpy")
+      import :: c_int, c_double, c_ptr
+      integer(c_int), value :: nfr
+      real(c_double), value :: rho
+      type(c_ptr), value :: ifr, w, y
     end subroutine
   end interface
 
@@ -80,6 +94,24 @@ module lssit_gpu_mod
     ! pelas alocacoes segundo hipMemGetInfo
     real(8) :: t_init = 0.0d0
     integer(8) :: mem_alloc = 0, buf_max = 0, mem_dev = 0
+
+    ! Modo nao comprimido (lssit_gpu_prepare_jac): J das restricoes ativas,
+    ! (m+p) x n em CSR com os indices ORIGINAIS das variaveis, e J^T (n x (m+p)).
+    ! A face entra so por ifr: v (nfr) e espalhado num vetor n (zeros nas fixas),
+    ! t = J vfull, w = J^T t e hv(i) += rho w(ifr(i)). Sem compactar J pela face.
+    logical :: has_j = .false., j_init = .false., j_pattern = .false., j_ready = .false.
+    integer :: mp = 0, jnnzmax = 0, jne = 0
+    real(8) :: rho = 0.0d0
+    integer, allocatable :: sjlen(:), sjvar(:)                   ! padrao atual
+    integer, allocatable :: jrp(:), jtrp(:), jtcol(:), jtpos(:), jcur(:), ifr(:)
+    type(c_ptr) :: d_jrp = c_null_ptr, d_jcol = c_null_ptr, d_jval = c_null_ptr
+    type(c_ptr) :: d_jtrp = c_null_ptr, d_jtcol = c_null_ptr, d_jtval = c_null_ptr
+    type(c_ptr) :: d_jtpos = c_null_ptr, d_jzero = c_null_ptr, d_ifr = c_null_ptr
+    type(c_ptr) :: d_vfull = c_null_ptr, d_t = c_null_ptr, d_wfull = c_null_ptr
+    type(c_ptr) :: matj = c_null_ptr, matjt = c_null_ptr
+    type(c_ptr) :: vjf = c_null_ptr, vjt = c_null_ptr, vjw = c_null_ptr
+    type(c_ptr) :: d_bufj = c_null_ptr, d_bufjt = c_null_ptr
+    integer :: njnew = 0                                          ! padroes novos de J
   end type lssit_gpu_type
 
   ! blocos maximos das reducoes do CG (tem que bater com cgm_kernels.cpp)
@@ -280,7 +312,193 @@ contains
       call hs_check(hs_spmv(gpu%handle, HS_OP_N, c_loc(one), gpu%mat, gpu%vx, c_loc(zero), &
                     gpu%vy, HS_R_64F, HS_SPMV_ALG_DEFAULT, gpu%d_buf), "SpMV")
     end if
+    ! modo nao comprimido: y = y + rho J^T (J x), sem montar J^T J
+    if (gpu%has_j) then
+      call launch_face_scatter(int(gpu%nfr, c_int), gpu%d_ifr, gpu%d_x, gpu%d_vfull)
+      call hs_check(hs_spmv(gpu%handle, HS_OP_N, c_loc(one), gpu%matj, gpu%vjf, c_loc(zero), &
+                    gpu%vjt, HS_R_64F, HS_SPMV_ALG_DEFAULT, gpu%d_bufj), "SpMV J")
+      call hs_check(hs_spmv(gpu%handle, HS_OP_N, c_loc(one), gpu%matjt, gpu%vjt, c_loc(zero), &
+                    gpu%vjw, HS_R_64F, HS_SPMV_ALG_DEFAULT, gpu%d_bufjt), "SpMV Jt")
+      call launch_face_gather_axpy(int(gpu%nfr, c_int), gpu%rho, gpu%d_ifr, gpu%d_wfull, gpu%d_y)
+    end if
   end subroutine lssit_gpu_spmv
+
+  ! *****************************************************************
+  ! *****************************************************************
+
+  ! Modo comprimido: J^T J (se houver) ja esta na Hessiana
+  subroutine lssit_gpu_nojac(gpu)
+    type(lssit_gpu_type), intent(inout) :: gpu
+    gpu%has_j = .false.
+  end subroutine lssit_gpu_nojac
+
+  ! *****************************************************************
+  ! *****************************************************************
+
+  ! Modo nao comprimido. jsta/jlen/jvar/jval: J das restricoes ativas como o
+  ! evalhal (ALGENCAN_JTJV) entrega ao lssit: linhas contiguas (jsta(1) = 1,
+  ! jsta(j+1) = jsta(j) + jlen(j)), inativas com jlen = 0, indices originais.
+  ! Chamado depois de lssit_gpu_prepare (mesma face, contexto ja criado).
+  !   - padrao novo (jlen ou jvar mudou): row_ptr de J; J^T por contagem por
+  !     coluna, com jtpos(e) = posicao da entrada e de J no CSR de J^T; envia
+  !     e refaz descritores/buffers;
+  !   - todo passo: envia os jne valores (ja sao o vetor de valores do CSR de J)
+  !     e espalha em J^T por kernel; envia ifr da face e zera vfull.
+  subroutine lssit_gpu_prepare_jac(gpu, n, mp, jnnzmax, frvar, jsta, jlen, jvar, jval, rho)
+    type(lssit_gpu_type), intent(inout), target :: gpu
+    integer, intent(in) :: n, mp, jnnzmax
+    logical, intent(in) :: frvar(n)
+    integer, intent(in) :: jsta(mp), jlen(mp), jvar(jnnzmax)
+    real(kind=8), intent(in), target :: jval(jnnzmax)
+    real(kind=8), intent(in) :: rho
+    logical :: same
+    integer :: i, j, e, c, k, jne
+    integer(8) :: t0, t1, rate
+
+    call system_clock(t0, rate)
+    gpu%has_j = .false.
+    if (mp <= 0 .or. gpu%nfr <= 0) return
+    if (.not. gpu%j_init) call jac_init(gpu, n, mp, jnnzmax)
+
+    jne = 0
+    do j = 1, mp
+      if (jsta(j) /= jne + 1) stop 'lssit_gpu_prepare_jac: J com buracos (jsta)'
+      jne = jne + jlen(j)
+    end do
+    if (jne == 0) return
+    gpu%rho = rho
+
+    same = gpu%j_pattern .and. jne == gpu%jne
+    if (same) same = all(jlen(1:mp) == gpu%sjlen(1:mp))
+    if (same) same = all(jvar(1:jne) == gpu%sjvar(1:jne))
+
+    if (.not. same) then
+      call teardown_jac(gpu)
+      gpu%jrp(1) = 1
+      do j = 1, mp
+        gpu%jrp(j+1) = gpu%jrp(j) + jlen(j)
+      end do
+      ! J^T: conta por coluna, acumula, coloca com cursor (como build_pattern)
+      gpu%jcur(1:n) = 0
+      do e = 1, jne
+        gpu%jcur(jvar(e)) = gpu%jcur(jvar(e)) + 1
+      end do
+      gpu%jtrp(1) = 1
+      do i = 1, n
+        gpu%jtrp(i+1) = gpu%jtrp(i) + gpu%jcur(i)
+      end do
+      gpu%jcur(1:n) = gpu%jtrp(1:n)
+      do j = 1, mp
+        do e = jsta(j), jsta(j) + jlen(j) - 1
+          c = jvar(e)
+          k = gpu%jcur(c)
+          gpu%jtcol(k) = j
+          gpu%jtpos(e) = k
+          gpu%jcur(c) = k + 1
+        end do
+      end do
+      call hipCheck(hipMemcpy(gpu%d_jrp, c_loc(gpu%jrp), (mp+1) * 4_c_size_t, hipMemcpyHostToDevice))
+      gpu%sjvar(1:jne) = jvar(1:jne)
+      call hipCheck(hipMemcpy(gpu%d_jcol, c_loc(gpu%sjvar), jne * 4_c_size_t, hipMemcpyHostToDevice))
+      call hipCheck(hipMemcpy(gpu%d_jtrp, c_loc(gpu%jtrp), (n+1) * 4_c_size_t, hipMemcpyHostToDevice))
+      call hipCheck(hipMemcpy(gpu%d_jtcol, c_loc(gpu%jtcol), jne * 4_c_size_t, hipMemcpyHostToDevice))
+      call hipCheck(hipMemcpy(gpu%d_jtpos, c_loc(gpu%jtpos), jne * 4_c_size_t, hipMemcpyHostToDevice))
+      gpu%sjlen(1:mp) = jlen(1:mp)
+      gpu%jne = jne
+      gpu%j_pattern = .true.
+      call setup_jac(gpu, n, mp)
+      gpu%njnew = gpu%njnew + 1
+    end if
+
+    ! valores: o trecho 1..jne de jval ja e o vetor de valores do CSR de J
+    call hipCheck(hipMemcpy(gpu%d_jval, c_loc(jval), jne * 8_c_size_t, hipMemcpyHostToDevice))
+    call launch_scatter(int(jne, c_int), gpu%d_jval, gpu%d_jtpos, gpu%d_jzero, gpu%d_jtval)
+
+    ! face: ifr (i-esimo livre -> indice original) e vfull zerado (fixas = 0)
+    k = 0
+    do i = 1, n
+      if (frvar(i)) then
+        k = k + 1
+        gpu%ifr(k) = i
+      end if
+    end do
+    call hipCheck(hipMemcpy(gpu%d_ifr, c_loc(gpu%ifr), k * 4_c_size_t, hipMemcpyHostToDevice))
+    call hipCheck(hipMemset(gpu%d_vfull, 0, n * 8_c_size_t))
+    gpu%has_j = .true.
+
+    call system_clock(t1)
+    gpu%t_prep_tot_ms = gpu%t_prep_tot_ms + real(t1 - t0, 8) / real(rate, 8) * 1d3
+  end subroutine lssit_gpu_prepare_jac
+
+  ! *****************************************************************
+  ! *****************************************************************
+
+  subroutine jac_init(gpu, n, mp, jnnzmax)
+    type(lssit_gpu_type), intent(inout) :: gpu
+    integer, intent(in) :: n, mp, jnnzmax
+    gpu%mp = mp;  gpu%jnnzmax = jnnzmax
+    allocate(gpu%sjlen(mp), gpu%sjvar(jnnzmax), gpu%jrp(mp+1), gpu%jtrp(n+1), &
+             gpu%jtcol(jnnzmax), gpu%jtpos(jnnzmax), gpu%jcur(n), gpu%ifr(n))
+    call hipCheck(hipMalloc(gpu%d_jrp, (mp+1) * 4_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_jcol, jnnzmax * 4_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_jval, jnnzmax * 8_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_jtrp, (n+1) * 4_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_jtcol, jnnzmax * 4_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_jtval, jnnzmax * 8_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_jtpos, jnnzmax * 4_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_jzero, jnnzmax * 4_c_size_t))
+    call hipCheck(hipMemset(gpu%d_jzero, 0, jnnzmax * 4_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_ifr, n * 4_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_vfull, n * 8_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_t, mp * 8_c_size_t))
+    call hipCheck(hipMalloc(gpu%d_wfull, n * 8_c_size_t))
+    gpu%mem_alloc = gpu%mem_alloc + 4_8 * (mp + 1) + 4_8 * (n + 1) + 32_8 * jnnzmax + 20_8 * n + 8_8 * mp
+    gpu%j_pattern = .false.;  gpu%j_ready = .false.;  gpu%njnew = 0
+    gpu%j_init = .true.
+  end subroutine jac_init
+
+  ! *****************************************************************
+  ! *****************************************************************
+
+  subroutine setup_jac(gpu, n, mp)
+    type(lssit_gpu_type), intent(inout) :: gpu
+    integer, intent(in) :: n, mp
+    integer(c_size_t) :: bsz
+    call hs_check(hs_create_csr(gpu%matj, int(mp, c_int64_t), int(n, c_int64_t), &
+                  int(gpu%jne, c_int64_t), gpu%d_jrp, gpu%d_jcol, gpu%d_jval, &
+                  HS_INDEX_32I, HS_INDEX_32I, HS_BASE_ONE, HS_R_64F), "CreateCsr J")
+    call hs_check(hs_create_csr(gpu%matjt, int(n, c_int64_t), int(mp, c_int64_t), &
+                  int(gpu%jne, c_int64_t), gpu%d_jtrp, gpu%d_jtcol, gpu%d_jtval, &
+                  HS_INDEX_32I, HS_INDEX_32I, HS_BASE_ONE, HS_R_64F), "CreateCsr Jt")
+    call hs_check(hs_create_dnvec(gpu%vjf, int(n, c_int64_t), gpu%d_vfull, HS_R_64F), "DnVec vfull")
+    call hs_check(hs_create_dnvec(gpu%vjt, int(mp, c_int64_t), gpu%d_t, HS_R_64F), "DnVec t")
+    call hs_check(hs_create_dnvec(gpu%vjw, int(n, c_int64_t), gpu%d_wfull, HS_R_64F), "DnVec wfull")
+    call hs_check(hs_spmv_buffer_size(gpu%handle, HS_OP_N, c_loc(one), gpu%matj, gpu%vjf, &
+                  c_loc(zero), gpu%vjt, HS_R_64F, HS_SPMV_ALG_DEFAULT, bsz), "bufferSize J")
+    call hs_alloc_buffer(gpu%d_bufj, bsz)
+    gpu%buf_max = max(gpu%buf_max, int(bsz, 8))
+    call hs_check(hs_spmv_buffer_size(gpu%handle, HS_OP_N, c_loc(one), gpu%matjt, gpu%vjt, &
+                  c_loc(zero), gpu%vjw, HS_R_64F, HS_SPMV_ALG_DEFAULT, bsz), "bufferSize Jt")
+    call hs_alloc_buffer(gpu%d_bufjt, bsz)
+    gpu%buf_max = max(gpu%buf_max, int(bsz, 8))
+    gpu%j_ready = .true.
+  end subroutine setup_jac
+
+  ! *****************************************************************
+  ! *****************************************************************
+
+  subroutine teardown_jac(gpu)
+    type(lssit_gpu_type), intent(inout) :: gpu
+    if (.not. gpu%j_ready) return
+    call hs_check(hs_destroy_spmat(gpu%matj), "DestroySpMat J")
+    call hs_check(hs_destroy_spmat(gpu%matjt), "DestroySpMat Jt")
+    call hs_check(hs_destroy_dnvec(gpu%vjf), "DestroyDnVec vfull")
+    call hs_check(hs_destroy_dnvec(gpu%vjt), "DestroyDnVec t")
+    call hs_check(hs_destroy_dnvec(gpu%vjw), "DestroyDnVec wfull")
+    call hs_free_buffer(gpu%d_bufj)
+    call hs_free_buffer(gpu%d_bufjt)
+    gpu%j_ready = .false.
+  end subroutine teardown_jac
 
   ! *****************************************************************
   ! *****************************************************************
@@ -292,6 +510,19 @@ contains
          ', padroes novos = ', gpu%nnew, ', tempo total (ms) = ', gpu%t_prep_tot_ms, &
          ', ultimo padrao: hne = ', gpu%hne, ', nfr = ', gpu%nfr, ', nnz = ', gpu%nnz
     call teardown_spmv(gpu)
+    if (gpu%j_init) then
+      write(*,'(A,I0,A,I0)') ' (GPU) J (modo nao comprimido): padroes novos = ', gpu%njnew, &
+           ', ultimo jne = ', gpu%jne
+      call teardown_jac(gpu)
+      call hipCheck(hipFree(gpu%d_jrp));   call hipCheck(hipFree(gpu%d_jcol))
+      call hipCheck(hipFree(gpu%d_jval));  call hipCheck(hipFree(gpu%d_jtrp))
+      call hipCheck(hipFree(gpu%d_jtcol)); call hipCheck(hipFree(gpu%d_jtval))
+      call hipCheck(hipFree(gpu%d_jtpos)); call hipCheck(hipFree(gpu%d_jzero))
+      call hipCheck(hipFree(gpu%d_ifr));   call hipCheck(hipFree(gpu%d_vfull))
+      call hipCheck(hipFree(gpu%d_t));     call hipCheck(hipFree(gpu%d_wfull))
+      deallocate(gpu%sjlen, gpu%sjvar, gpu%jrp, gpu%jtrp, gpu%jtcol, gpu%jtpos, gpu%jcur, gpu%ifr)
+      gpu%j_init = .false.;  gpu%has_j = .false.;  gpu%j_pattern = .false.
+    end if
     call hipCheck(hipFree(gpu%d_row_ptr))
     call hipCheck(hipFree(gpu%d_col))
     call hipCheck(hipFree(gpu%d_val))

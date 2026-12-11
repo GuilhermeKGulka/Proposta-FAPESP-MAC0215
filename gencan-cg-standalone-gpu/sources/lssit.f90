@@ -1,7 +1,8 @@
 module lssit
   use iso_c_binding, only: c_ptr
 #ifdef GENCAN_GPU
-  use lssit_gpu_mod, only: lssit_gpu_type, lssit_gpu_prepare, lssit_gpu_free
+  use lssit_gpu_mod, only: lssit_gpu_type, lssit_gpu_prepare, lssit_gpu_free, &
+                           lssit_gpu_prepare_jac, lssit_gpu_nojac
 #endif
 
   implicit none
@@ -152,9 +153,18 @@ contains
     ! sem a compactacao abaixo, que so serve ao produto H v da CPU (adaptacao de
     ! desempenho, ver docs/CHANGELOG_GPU.md). O COO do lssit fica intacto.
     lssit%gpu%active = .false.
-    if ( lssit%usegpu .and. lssit%truehp .and. lssit%compressed ) then
+    if ( lssit%usegpu .and. lssit%truehp ) then
       call lssit_gpu_prepare(lssit%gpu,n,lssit%hnnzmax,frvar,lssit%hne, &
                              lssit%hrow,lssit%hcol,lssit%hval)
+      ! Modo nao comprimido (Algencan com -DALGENCAN_JTJV): o J das restricoes
+      ! ativas tambem vai para a GPU, em indices originais (sem a compactacao
+      ! pela face abaixo); o produto vira H v + rho J^T (J v) no lssit_gpu_spmv
+      if ( lssit%compressed ) then
+        call lssit_gpu_nojac(lssit%gpu)
+      else
+        call lssit_gpu_prepare_jac(lssit%gpu,n,lssit%m+lssit%p,lssit%jnnzmax,frvar, &
+             lssit%jsta,lssit%jlen,lssit%jvar,lssit%jval,lssit%rho)
+      end if
       return
     end if
 #endif
