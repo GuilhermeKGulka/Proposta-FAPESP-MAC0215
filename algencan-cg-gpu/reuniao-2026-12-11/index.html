@@ -66,8 +66,8 @@ summary{cursor:pointer;font-weight:600}
 
 <header style="display:flex;flex-direction:column;gap:.7rem">
   <h1>Sem montar JᵀJ, o Algencan com CG na GPU passa a ganhar do Algencan em parte dos problemas difíceis</h1>
-  <div class="meta"><span>Reunião de 11/12/2026</span><span>AMD RX 9070 XT · Ryzen 9 7900</span><span>CUTEst, lista da <code>table-nlp.txt</code></span><span>gerada em 11/12 05:54</span></div>
-  <p class="status"><b>Rodadas em andamento.</b> A GPU rodou 155 de 376 problemas (todos com Algencan ≥ 0,1 s), do mais pesado para o mais leve, com limite de 120 s. Até agora chegou a problemas em que o Algencan leva 3,97 s. A CPU com o mesmo algoritmo roda em paralelo e está em 95 problemas.</p>
+  <div class="meta"><span>Reunião de 11/12/2026</span><span>AMD RX 9070 XT · Ryzen 9 7900</span><span>CUTEst, lista da <code>table-nlp.txt</code></span><span>gerada em 11/12 06:21</span></div>
+  <p class="status"><b>Rodadas pausadas em 11/12 às 05:54.</b> A GPU rodou 155 de 376 problemas (todos com Algencan ≥ 0,1 s), do mais pesado para o mais leve, com limite de 120 s, até os problemas em que o Algencan leva 3,97 s. A CPU, com o mesmo algoritmo e em paralelo, rodou 95. Depois disso, o código passou a ter uma versão só: Newton-KKT sempre ligado e JᵀJ nunca montado (alvos <code>algencan_gpu</code> e <code>algencan_cpu</code>).</p>
   <nav class="nav"><a href="#principal">Comparação principal</a><a href="#gpucpu">GPU × CPU</a><a href="#implementacao">Implementação</a><a href="#mudanca">O que mudou</a><a href="#validacao">Validação</a><a href="#antes">Por que era lento</a><a href="#analise">Análise</a><a href="#secundario">Sem aceleração</a><a href="#pauta">Pauta</a></nav>
 </header>
 
@@ -75,9 +75,9 @@ summary{cursor:pointer;font-weight:600}
   <h2>O que está sendo comparado</h2>
   <ul>
     <li><b>Algencan:</b> o Algencan 4.0.0 como foi disponibilizado, com a aceleração Newton-KKT e fatoração no subproblema. Rodado nesta máquina.</li>
-    <li><b>GPU:</b> o mesmo Algencan, com a mesma aceleração Newton-KKT. Só o subproblema muda: o Gencan usa CG na GPU, e o produto é <code>H_L v + ρJᵀ(J v)</code>, sem montar JᵀJ. Alvo <code>algencan_gpunkjv</code>.</li>
-    <li><b>CPU, mesmo algoritmo:</b> idêntica à GPU, com o CG na CPU (<code>algencan_cpunkjv</code>). Serve para separar o ganho do algoritmo do ganho da GPU.</li>
-    <li><b>GPU antes:</b> igual à GPU, mas com <code>H_L + ρJᵀJ</code> montada na CPU a cada iteração. Foi a versão da noite passada (<code>algencan_gpunk</code>).</li>
+    <li><b>GPU:</b> o mesmo Algencan, com a mesma aceleração Newton-KKT. Só o subproblema muda: o Gencan usa CG na GPU, e o produto é <code>H_L v + ρJᵀ(J v)</code>, sem montar JᵀJ. Hoje é o alvo <code>algencan_gpu</code> (nas rodadas, <code>algencan_gpunkjv</code>).</li>
+    <li><b>CPU, mesmo algoritmo:</b> idêntica à GPU, com o CG na CPU. Hoje é o alvo <code>algencan_cpu</code> (nas rodadas, <code>algencan_cpunkjv</code>). Serve para separar o ganho do algoritmo do ganho da GPU.</li>
+    <li><b>GPU antes:</b> igual à GPU, mas com <code>H_L + ρJᵀJ</code> montada na CPU a cada iteração. Foi a versão da noite passada (<code>algencan_gpunk</code>, que não existe mais).</li>
   </ul>
   <div class="kpis">
     <div class="kpi"><b>40 de 64</b><span>problemas em que a GPU é mais rápida que o Algencan (KKT nos dois)</span></div>
@@ -145,7 +145,7 @@ summary{cursor:pointer;font-weight:600}
   <h2>O que mudou: JᵀJ deixou de ser montado</h2>
   <p><b>Profiling.</b> No HUESTIS (n = 5000, 2 restrições densas), o <code>gprof</code> mostrou cerca de 70% do tempo na montagem de JᵀJ: <code>collapse</code> 34%, <code>evalhal</code> 19% e <code>removenull</code> 18%. O CG em si ficava com 20%, e as avaliações do CUTEst eram desprezíveis.</p>
   <ul>
-    <li><b>Algencan (<code>-DALGENCAN_JTJV</code>):</b> o <code>evalhal</code> devolve só <code>H_L</code> e passa ao <code>lssit</code> o J das restrições ativas e o ρ. É o modo não comprimido que o <code>lssit</code> de referência já previa: seu <code>computetruehv</code> faz exatamente <code>H v + ρ Σ (aⱼᵀv) aⱼ</code>. O <code>gencan.f90</code> não muda.</li>
+    <li><b>Algencan:</b> o <code>evalhal</code> devolve só <code>H_L</code> e passa ao <code>lssit</code> o J das restrições ativas e o ρ. É o modo não comprimido que o <code>lssit</code> de referência já previa: seu <code>computetruehv</code> faz exatamente <code>H v + ρ Σ (aⱼᵀv) aⱼ</code>. O <code>gencan.f90</code> não muda.</li>
     <li><b>GPU, sem compactar J na CPU:</b> J e Jᵀ ficam na GPU em CSR, com os índices originais das variáveis. A face entra por dois kernels: um espalha o vetor da face num vetor de tamanho n, e o outro recolhe <code>ρ·Jᵀt</code> de volta. Cada iteração do CG faz 3 produtos esparsos (<code>H_L</code>, <code>J</code>, <code>Jᵀ</code>) e nenhuma cópia para a CPU. A CPU só refaz o padrão de Jᵀ quando a estrutura de J muda, e envia os valores de J uma vez por iteração do Gencan.</li>
     <li><b>Efeito colateral:</b> o pré-condicionador do <code>lssit</code> passa a incluir <code>ρ·diag(JᵀJ)</code>. Com a matriz montada, esse termo era zero. As iterações mudam por isso: em alguns problemas melhoram (DEGTRIDL), em outros pioram (OPTCTRL6).</li>
   </ul>
@@ -203,7 +203,8 @@ summary{cursor:pointer;font-weight:600}
     <div class="item"><span class="tag dec">decidir</span><div><b>Escolha CPU/GPU automática por tamanho</b>, já que nos problemas pequenos a CPU com o produto sem montar é a mais rápida.</div></div>
     <div class="item"><span class="tag dec">decidir</span><div><b>Pré-condicionador</b> para ρ grande, no regime esparso: investir nisso ou aceitar esses problemas como do Algencan com fatoração?</div></div>
     <div class="item"><span class="tag dec">decidir</span><div><b>Problemas maiores:</b> acrescentar instâncias escaláveis do CUTEst (n ~ 10⁵–10⁶), onde a GPU tem mais chance?</div></div>
-    <div class="item"><span class="tag inf">próximo</span><div>Terminar a rodada atual e os problemas que faltam. Fazer o controle de somas invertidas nas divergências, organizar <code>resultados/</code> por rodada e fazer os commits.</div></div>
+    <div class="item"><span class="tag inf">achado</span><div><b>O CG na GPU com J não é determinístico.</b> O mesmo binário, no mesmo problema, varia de uma execução para outra (A2ESSNDL em 4 execuções: 24, 24, 22 e 21 iterações internas). A CPU é determinística: depois da limpeza, ela reproduz exatamente as rodadas em 12 de 12 problemas. A suspeita é o SpMV do hipSPARSE nas linhas longas de Jᵀ (não verificada).</div></div>
+    <div class="item"><span class="tag inf">próximo</span><div>Corrigir ou explicar o não determinismo. Retomar as rodadas pausadas com os alvos novos (faltam 221 problemas na GPU e 281 na CPU). Fazer o controle de somas invertidas nas divergências (C-RELOAD, DEGTRIDL, JANNSON3, BRITGAS).</div></div>
   </div>
 </section>
 
