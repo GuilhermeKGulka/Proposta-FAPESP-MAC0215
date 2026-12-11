@@ -32,8 +32,24 @@ else()
   set(TIMING_DEF "")
 endif()
 
+# ---- HSL (MA57) do Algencan 4.0.0: obrigatoria --------------------------------
+# A aceleracao Newton-KKT do Algencan fatora a matriz KKT com a MA57 (lss.f90 e
+# newtkkt.f90 do 4.0.0, sem copia). Como no original, sem a HSL nao ha
+# Algencan. A HSL tem licenca academica pessoal e nao vai para o git: compile-a
+# dentro de ALGENCAN_REF_DIR/hsl (ver o README do Algencan 4.0.0).
+set(ALGENCAN_REF_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../algencan-4.0.0/algencan-4.0.0/sources"
+    CACHE PATH "fontes do Algencan 4.0.0 original (lss.f90, newtkkt.f90, hsl/)")
+set(HSL_LIB "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a")
+set(HSL_INC "${ALGENCAN_REF_DIR}/hsl/inc")
+if(NOT EXISTS "${HSL_LIB}" OR NOT EXISTS "${HSL_INC}")
+  message(FATAL_ERROR "HSL (MA57) nao encontrada em ${ALGENCAN_REF_DIR}/hsl "
+                      "(lib/libhsl.a e inc/). Ajuste -DALGENCAN_REF_DIR=...")
+endif()
+find_library(REF_BLAS_LIB NAMES blas openblas HINTS "${ALGENCAN_REF_DIR}/blas/lib" REQUIRED)
+
 set(GENCAN_SRCS ${GENCAN_DIR}/lssit.f90 ${GENCAN_DIR}/cgm.f90 ${GENCAN_DIR}/gencan.f90)
-set(ALG_SRCS sources/memev.f90 sources/feasgencan.f90 sources/algencan.f90)
+set(ALG_SRCS sources/memev.f90 "${ALGENCAN_REF_DIR}/algencan/lss.f90"
+    "${ALGENCAN_REF_DIR}/algencan/newtkkt.f90" sources/feasgencan.f90 sources/algencan.f90)
 set_source_files_properties(${GENCAN_SRCS} ${ALG_SRCS} cutest/algencanma.f90
   PROPERTIES Fortran_PREPROCESS ON)
 
@@ -41,7 +57,8 @@ set_source_files_properties(${GENCAN_SRCS} ${ALG_SRCS} cutest/algencanma.f90
 add_library(algencan_cpu_lib STATIC ${GENCAN_SRCS} ${ALG_SRCS})
 target_compile_definitions(algencan_cpu_lib PRIVATE ${TIMING_DEF})
 set_target_properties(algencan_cpu_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpu)
-target_include_directories(algencan_cpu_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/cpu)
+target_include_directories(algencan_cpu_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/cpu PRIVATE "${HSL_INC}")
+target_link_libraries(algencan_cpu_lib PUBLIC "${HSL_LIB}" ${REF_BLAS_LIB})
 
 # ---- deteccao do backend GPU (copia do gencan-cg-standalone-gpu/CMakeLists.txt) ----
 set(GPU_ENABLED FALSE)
@@ -167,8 +184,10 @@ if(GPU_ENABLED)
               ${GENCAN_DIR}/cgm_gpu.f90 ${ALG_SRCS})
   target_compile_definitions(algencan_gpu_lib PRIVATE GENCAN_GPU ${TIMING_DEF})
   set_target_properties(algencan_gpu_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gencan_gpu)
-  target_include_directories(algencan_gpu_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/gencan_gpu)
-  target_link_libraries(algencan_gpu_lib PUBLIC hsgen kernels hipfort_backend)
+  target_include_directories(algencan_gpu_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/gencan_gpu
+                             PRIVATE "${HSL_INC}")
+  target_link_libraries(algencan_gpu_lib PUBLIC hsgen kernels hipfort_backend
+                        "${HSL_LIB}" ${REF_BLAS_LIB})
 endif()
 
 # ---- CUTEst: decodifica o problema e linka libcutest ------------------------------
@@ -257,102 +276,17 @@ if(CUTEST_ENABLED)
     target_compile_definitions(algencan_gpu PRIVATE ${TIMING_DEF})
   endif()
 
-  # J^T J sem montar (-DALGENCAN_JTJV): o evalhal entrega so H_L e o J vai para o
-  # lssit (modo nao comprimido); CPU (computetruehv de referencia) e GPU
-  add_library(algencan_cpujv_lib STATIC ${GENCAN_SRCS} ${ALG_SRCS})
-  target_compile_definitions(algencan_cpujv_lib PRIVATE ALGENCAN_JTJV ${TIMING_DEF})
-  set_target_properties(algencan_cpujv_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpujv)
-  target_include_directories(algencan_cpujv_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/cpujv)
-  add_executable(algencan_cpujv cutest/algencanma.f90 ${DECODED_SRCS})
-  target_include_directories(algencan_cpujv PRIVATE "${CUTEST_MOD_DIR}")
-  set_target_properties(algencan_cpujv PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpujv_exe)
-  target_link_libraries(algencan_cpujv PRIVATE algencan_cpujv_lib ${CUTEST_LIB})
-  target_compile_definitions(algencan_cpujv PRIVATE ALGENCAN_JTJV ${TIMING_DEF})
-  if(GPU_ENABLED)
-    add_library(algencan_gpujv_lib STATIC ${GENCAN_SRCS} ${GENCAN_DIR}/lssit_gpu.f90
-                ${GENCAN_DIR}/cgm_gpu.f90 ${ALG_SRCS})
-    target_compile_definitions(algencan_gpujv_lib PRIVATE GENCAN_GPU ALGENCAN_JTJV ${TIMING_DEF})
-    set_target_properties(algencan_gpujv_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gpujv)
-    target_include_directories(algencan_gpujv_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/gpujv)
-    target_link_libraries(algencan_gpujv_lib PUBLIC hsgen kernels hipfort_backend)
-    add_executable(algencan_gpujv cutest/algencanma.f90 ${DECODED_SRCS})
-    target_include_directories(algencan_gpujv PRIVATE "${CUTEST_MOD_DIR}")
-    set_target_properties(algencan_gpujv PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gpujv_exe)
-    target_link_libraries(algencan_gpujv PRIVATE algencan_gpujv_lib ${CUTEST_LIB})
-    target_compile_definitions(algencan_gpujv PRIVATE ALGENCAN_JTJV ${TIMING_DEF})
-  endif()
-
-  # referencia: o mesmo driver ligado ao Algencan 4.0.0 original com MA57. So existe
-  # se a libalgencan.a e a libhsl.a ja tiverem sido compiladas (PLANO 7.6); a HSL
-  # nao vai para o git.
-  set(ALGENCAN_REF_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../algencan-4.0.0/algencan-4.0.0/sources"
-      CACHE PATH "fontes compilados do Algencan 4.0.0 original (com MA57)")
-  if(EXISTS "${ALGENCAN_REF_DIR}/algencan/lib/libalgencan.a" AND
-     EXISTS "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a")
-    find_library(REF_BLAS_LIB NAMES blas openblas
-                 HINTS "${ALGENCAN_REF_DIR}/blas/lib" REQUIRED)
+  # referencia: o mesmo driver ligado ao Algencan 4.0.0 original (Gencan com
+  # MA57). So existe se a libalgencan.a do original ja tiver sido compilada.
+  if(EXISTS "${ALGENCAN_REF_DIR}/algencan/lib/libalgencan.a")
     add_executable(algencan_ma57 cutest/algencanma.f90 ${DECODED_SRCS})
     target_include_directories(algencan_ma57 PRIVATE "${CUTEST_MOD_DIR}"
                                "${ALGENCAN_REF_DIR}/algencan/inc")
     set_target_properties(algencan_ma57 PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/ma57)
     target_link_libraries(algencan_ma57 PRIVATE "${ALGENCAN_REF_DIR}/algencan/lib/libalgencan.a"
-                          ${CUTEST_LIB} "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a" ${REF_BLAS_LIB})
+                          ${CUTEST_LIB} "${HSL_LIB}" ${REF_BLAS_LIB})
     target_compile_definitions(algencan_ma57 PRIVATE ALGENCAN_REF ${TIMING_DEF})
-    message(STATUS "Algencan-CG: referencia MA57 ligada (algencan_ma57)")
-
-    # Algencan-CG CPU com Newton-KKT e J^T J sem montar: o par de CPU do
-    # algencan_gpunkjv (mesmo algoritmo, CG na CPU)
-    add_library(algencan_cpunkjv_lib STATIC ${GENCAN_SRCS} sources/memev.f90
-                "${ALGENCAN_REF_DIR}/algencan/lss.f90" "${ALGENCAN_REF_DIR}/algencan/newtkkt.f90"
-                sources/feasgencan.f90 sources/algencan.f90)
-    target_compile_definitions(algencan_cpunkjv_lib PRIVATE ALGENCAN_NEWTKKT ALGENCAN_JTJV ${TIMING_DEF})
-    set_target_properties(algencan_cpunkjv_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpunkjv)
-    target_include_directories(algencan_cpunkjv_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/cpunkjv
-                               PRIVATE "${ALGENCAN_REF_DIR}/hsl/inc")
-    target_link_libraries(algencan_cpunkjv_lib PUBLIC "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a" ${REF_BLAS_LIB})
-    add_executable(algencan_cpunkjv cutest/algencanma.f90 ${DECODED_SRCS})
-    target_include_directories(algencan_cpunkjv PRIVATE "${CUTEST_MOD_DIR}")
-    set_target_properties(algencan_cpunkjv PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpunkjv_exe)
-    target_link_libraries(algencan_cpunkjv PRIVATE algencan_cpunkjv_lib ${CUTEST_LIB})
-    target_compile_definitions(algencan_cpunkjv PRIVATE ALGENCAN_JTJV ${TIMING_DEF})
-
-    # Algencan-CG GPU com a aceleracao Newton-KKT do original (lss.f90 e
-    # newtkkt.f90 do 4.0.0, MA57): igual a referencia exceto o subproblema (CG)
-    if(GPU_ENABLED)
-      add_library(algencan_gpunk_lib STATIC ${GENCAN_SRCS} ${GENCAN_DIR}/lssit_gpu.f90
-                  ${GENCAN_DIR}/cgm_gpu.f90 sources/memev.f90
-                  "${ALGENCAN_REF_DIR}/algencan/lss.f90" "${ALGENCAN_REF_DIR}/algencan/newtkkt.f90"
-                  sources/feasgencan.f90 sources/algencan.f90)
-      target_compile_definitions(algencan_gpunk_lib PRIVATE GENCAN_GPU ALGENCAN_NEWTKKT ${TIMING_DEF})
-      set_target_properties(algencan_gpunk_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gpunk)
-      target_include_directories(algencan_gpunk_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/gpunk
-                                 PRIVATE "${ALGENCAN_REF_DIR}/hsl/inc")
-      target_link_libraries(algencan_gpunk_lib PUBLIC hsgen kernels hipfort_backend
-                            "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a" ${REF_BLAS_LIB})
-      add_executable(algencan_gpunk cutest/algencanma.f90 ${DECODED_SRCS})
-      target_include_directories(algencan_gpunk PRIVATE "${CUTEST_MOD_DIR}")
-      set_target_properties(algencan_gpunk PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gpunk_exe)
-      target_link_libraries(algencan_gpunk PRIVATE algencan_gpunk_lib ${CUTEST_LIB})
-      target_compile_definitions(algencan_gpunk PRIVATE ${TIMING_DEF})
-      message(STATUS "Algencan-CG: GPU com Newton-KKT ligada (algencan_gpunk)")
-
-      # o mesmo, com J^T J sem montar (ALGENCAN_JTJV)
-      add_library(algencan_gpunkjv_lib STATIC ${GENCAN_SRCS} ${GENCAN_DIR}/lssit_gpu.f90
-                  ${GENCAN_DIR}/cgm_gpu.f90 sources/memev.f90
-                  "${ALGENCAN_REF_DIR}/algencan/lss.f90" "${ALGENCAN_REF_DIR}/algencan/newtkkt.f90"
-                  sources/feasgencan.f90 sources/algencan.f90)
-      target_compile_definitions(algencan_gpunkjv_lib PRIVATE GENCAN_GPU ALGENCAN_NEWTKKT ALGENCAN_JTJV ${TIMING_DEF})
-      set_target_properties(algencan_gpunkjv_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gpunkjv)
-      target_include_directories(algencan_gpunkjv_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/gpunkjv
-                                 PRIVATE "${ALGENCAN_REF_DIR}/hsl/inc")
-      target_link_libraries(algencan_gpunkjv_lib PUBLIC hsgen kernels hipfort_backend
-                            "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a" ${REF_BLAS_LIB})
-      add_executable(algencan_gpunkjv cutest/algencanma.f90 ${DECODED_SRCS})
-      target_include_directories(algencan_gpunkjv PRIVATE "${CUTEST_MOD_DIR}")
-      set_target_properties(algencan_gpunkjv PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gpunkjv_exe)
-      target_link_libraries(algencan_gpunkjv PRIVATE algencan_gpunkjv_lib ${CUTEST_LIB})
-      target_compile_definitions(algencan_gpunkjv PRIVATE ALGENCAN_JTJV ${TIMING_DEF})
-    endif()
+    message(STATUS "Algencan-CG: referencia ligada (algencan_ma57)")
   endif()
 endif()
 

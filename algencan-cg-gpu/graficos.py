@@ -5,7 +5,8 @@
 
 Le o <prefixo>_resumo.csv do analise.py e gera PNGs em dir_saida (padrao:
 resultados/graficos/):
-  - speedup_nnz.png: speedup CPU/GPU contra hlest (nnz estimado de H_L + rho J^T J);
+  - speedup_nnz.png: speedup CPU/GPU contra nnzprod (nnz(H_L) + 2 nnz(J), as
+    entradas lidas por produto Hv no CG);
   - gpu_ma57_tempo.png: tempo GPU x tempo MA57 local (ambos KKT);
   - status.png: status final por modo.
 """
@@ -34,14 +35,14 @@ def main():
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(sys.argv[1]).parent / "graficos"
     out.mkdir(parents=True, exist_ok=True)
 
-    # speedup x hlest
-    s = res.dropna(subset=["speedup", "hlest"])
+    # speedup x nnzprod
+    s = res.dropna(subset=["speedup", "nnzprod"])
     fig, ax = plt.subplots(figsize=(6.4, 4))
-    ax.scatter(s["hlest"], s["speedup"], s=12, color=COR["gpu"], alpha=0.6, linewidths=0)
+    ax.scatter(s["nnzprod"], s["speedup"], s=12, color=COR["gpu"], alpha=0.6, linewidths=0)
     ax.axhline(1, color=CINZA, lw=1, ls="--")
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xlabel("hlest (nnz estimado de H_L + ρJᵀJ)")
+    ax.set_xlabel("entradas lidas por produto Hv: nnz(H_L) + 2 nnz(J)")
     ax.set_ylabel("speedup CPU/GPU (t_solve)")
     ax.set_title(f"Speedup da GPU sobre a CPU-CG — {len(s)} problemas", loc="left")
     ax.text(0.01, 0.97, "acima da linha: GPU mais rápida", transform=ax.transAxes,

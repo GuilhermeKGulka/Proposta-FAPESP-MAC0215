@@ -8,13 +8,15 @@
 # Para cada problema da lista (NOME ou NOME:PARAM=valor): compila uma vez com o
 # preset <PRESET>-medicao e roda os modos de MODOS (padrao "gpu cpu"), uma vez
 # cada, sem aquecimento.
-#   - modos: cpu, gpu (Algencan-CG) e ma57 (Algencan 4.0.0 original, com
-#     Newton-KKT; exige a HSL compilada, PLANO 7.6; BLAS com 1 thread)
+#   - modos: cpu, gpu (Algencan-CG: CG na CPU ou na GPU) e ma57 (Algencan
+#     4.0.0 original). Os tres tem a aceleracao Newton-KKT (MA57, BLAS com 1
+#     thread)
 #   - BUILD: diretorio do build (padrao build/<PRESET>-medicao); use outro para
 #     rodar em paralelo com uma rodada em andamento
 #   - LIMITE (s) de tempo de parede por execucao; padrao 0 = sem limite
-#   - pilha sem limite (ulimit -s unlimited): o evalhal usa vetores automaticos
-#     do tamanho da Hessiana
+#   - pilha sem limite (ulimit -s unlimited): o Algencan usa vetores automaticos
+# Cada problema recompila a partir dos fontes: nao edite sources/,
+# ../gencan-cg-standalone-gpu/sources/ nem este script durante uma rodada.
 # Saida: resultados/<MAQUINA>.csv (uma linha por execucao), retomavel por
 # resultados/<MAQUINA>.done (cada linha "MODOS PROBLEMA"). Logs em build/<P>/logs/.
 set -u
@@ -36,7 +38,7 @@ mkdir -p "$OUT" "$B/logs"
 touch "$DONE"
 ulimit -s unlimited
 
-CAMPOS="pname,n,mp,istop,ierr,f,csupn,ssupn,nlpsupn,bdsvio,outiter,totiter,fcnt,gcnt,ccnt,jcnt,hcnt,t_solve,t_cpu,t_init,t_prep,t_cg,it_cg,ncg,nprep,nnzh,nnzface,mem_alloc,mem_dev,hlnnzmax,hlest"
+CAMPOS="pname,n,mp,istop,ierr,f,csupn,ssupn,nlpsupn,bdsvio,outiter,totiter,fcnt,gcnt,ccnt,jcnt,hcnt,t_solve,t_cpu,t_init,t_prep,t_cg,it_cg,ncg,nprep,nnzh,nnzface,mem_alloc,mem_dev,hlnnzmax,nnzj"
 [ -f "$CSV" ] || echo "maquina,problema,modo,status,t_total,$CAMPOS" > "$CSV"
 
 AMB=$OUT/${MAQUINA}_ambiente.txt
@@ -48,7 +50,7 @@ if [ ! -f "$AMB" ]; then
     echo "memoria: $(free -g | awk '/Mem:/ {print $2 " GB"}')"
     echo "gfortran: $(gfortran --version | head -1)"
     (rocm-smi --showproductname 2>/dev/null | grep -i "card series") || nvidia-smi -L 2>/dev/null
-    echo "preset: $P, MODOS=$MODOS, LIMITE=${LIMITE}s (0 = sem limite); cpu/gpu sem aceleracao Newton-KKT, ma57 com"
+    echo "preset: $P, MODOS=$MODOS, LIMITE=${LIMITE}s (0 = sem limite)"
   } > "$AMB"
 fi
 

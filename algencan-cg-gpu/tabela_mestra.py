@@ -26,7 +26,10 @@ VARIANTES = {
     "vcj": ("rodadas/2026-12-11_validacao-jv", "cpujv", "validacao: CPU-CG sem montar, sem Newton-KKT"),
     "vgj": ("rodadas/2026-12-11_validacao-jv", "gpujv", "validacao: GPU-CG sem montar, sem Newton-KKT"),
 }
-NUM = ["n", "mp", "hlest", "outiter", "totiter", "t_cg", "t_prep", "istop", "ierr"]
+# Desde 11/12 (macros retiradas), os alvos algencan_cpu/algencan_gpu sao os da
+# cnj/gnj; rodadas novas entram aqui com a chave que se quiser. O medicao.txt
+# novo traz nnzj (nnz do Jacobiano) no lugar de hlest (estimativa de H_L + J^T J).
+NUM = ["n", "mp", "hlest", "nnzj", "outiter", "totiter", "t_cg", "t_prep", "istop", "ierr"]
 
 
 def real_fortran(s):
@@ -70,7 +73,7 @@ def le(k):
     o[k + "_tt"] = pd.to_numeric(d["t_total"], errors="coerce")
     o[k + "_t"] = pd.to_numeric(d["t_solve"], errors="coerce")
     for c in NUM:
-        o[k + "_" + c] = pd.to_numeric(d[c], errors="coerce")
+        o[k + "_" + c] = pd.to_numeric(d[c], errors="coerce") if c in d else float("nan")
     o[k + "_kkt"] = ((st == "ok") & o[k + "_istop"].isin([0, 1])).astype(bool)
     o[k + "_f"] = d["f"].map(lambda s: real_fortran(s) if isinstance(s, str) and s.strip() else float("nan"))
     return o

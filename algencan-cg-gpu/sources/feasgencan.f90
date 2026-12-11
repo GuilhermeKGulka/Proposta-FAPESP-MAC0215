@@ -68,19 +68,14 @@ module bmfeasgencan
   end interface
 
   type, private :: feas_type
-     logical :: avoidhsqf = .false.
-     ! algencan-cg-gpu: nmin = huge forca a Hessiana explicita (n x n) no evalhsqf
-     integer :: nmin = huge( 1 )
-     real(kind=8) :: jdenmax = 0.2d0, hdenmax = 0.1d0
-     
+     ! algencan-cg-gpu: sem avoidhsqf, nmin, jdenmax e hdenmax (escolha entre a
+     ! Hessiana explicita e a aumentada, que so servia a MA57)
      real(kind=8) :: epsfeas
      logical, dimension(:), pointer :: workl
      real(kind=8), dimension(:), pointer :: workr
      type(memev_type), pointer :: memev
-#ifdef ALGENCAN_JTJV
      ! algencan-cg-gpu: lssit do subproblema (J^T J sem montar, ver evalhsqf)
      type(lssit_type), pointer :: lssit => null()
-#endif
   end type feas_type
   
   private
@@ -166,11 +161,7 @@ contains
     real(kind=8), intent(in) :: epsfeas
     real(kind=8), intent(out) :: nsqfpsupn,sqf
     type(memev_type), intent(inout), target :: memev
-#ifdef ALGENCAN_JTJV
     type(lssit_type), intent(inout), target :: lssit
-#else
-    type(lssit_type), intent(inout) :: lssit
-#endif
 
     ! ARRAY ARGUMENTS
     real(kind=8), intent(inout) :: x(n)
@@ -189,9 +180,7 @@ contains
     feas%workr => workr(1:m+p)
     feas%workl => workl(1:m+p)
     feas%memev => memev
-#ifdef ALGENCAN_JTJV
-    if ( lssit%m + lssit%p .eq. m + p ) feas%lssit => lssit
-#endif
+    feas%lssit => lssit
 
     hfixstr = .false.
     epsopt = 0.0d0
@@ -278,11 +267,7 @@ contains
     real(kind=8), intent(in) :: epsfeas
     real(kind=8), intent(out) :: nsqfpsupn,sqf
     type(memev_type), intent(inout), target :: memev
-#ifdef ALGENCAN_JTJV
     type(lssit_type), intent(inout), target :: lssit
-#else
-    type(lssit_type), intent(inout) :: lssit
-#endif
 
     ! ARRAY ARGUMENTS
     logical, intent(in) :: lind(n),uind(n)
@@ -303,9 +288,7 @@ contains
     feas%workr => workr(1:m+p)
     feas%workl => workl(1:m+p)
     feas%memev => memev
-#ifdef ALGENCAN_JTJV
-    if ( lssit%m + lssit%p .eq. m + p ) feas%lssit => lssit
-#endif
+    feas%lssit => lssit
 
     hfixstr = .false.
     epsopt = 0.0d0
@@ -485,7 +468,7 @@ contains
     real(kind=8), intent(out) :: hsqfval(lim)
 
     ! LOCAL SCALARS
-    integer :: a,b,dim,hcnnz,j,jdensit,jlenmax,k,l,m,nelem,p
+    integer :: a,b,hcnnz,j,k,m,p
     type(feas_type), pointer :: feas
     type(memev_type), pointer :: memev
 
@@ -519,229 +502,36 @@ contains
           
     feas%workl(1:m+p) = feas%workr(1:m+p) .ne. 0.0d0
 
-#ifdef ALGENCAN_JTJV
     ! algencan-cg-gpu: como no evalhal, J^T J nao e montado; a Hessiana de
-    ! (1/2)||c||^2 e Sum c_j Hc_j (acima) + J^T J, com o J (nao escalado,
-    ! como no laco original abaixo) no lssit, em modo nao comprimido, rho = 1
-    if ( associated( feas%lssit ) ) then
-       if ( any( feas%workl(1:m+p) ) ) then
-          call memevalj(n,x,m,p,feas%workl,ierr,memev)
-          if ( ierr .ne. 0 ) return
-       end if
-
-       associate ( ls => feas%lssit )
-         ls%compressed = .false.
-         ls%rho = 1.0d0
-         k = 0
-         do j = 1,m + p
-            ls%jsta(j) = k + 1
-            ls%jlen(j) = 0
-            ls%constrin(j) = feas%workl(j)
-            if ( feas%workl(j) ) then
-               a = memev%jsta(j)
-               b = a + memev%jlen(j) - 1
-               ls%jlen(j) = memev%jlen(j)
-               ls%jvar(k+1:k+memev%jlen(j)) = memev%jvar(a:b)
-               ls%jval(k+1:k+memev%jlen(j)) = memev%jval(a:b)
-               k = k + memev%jlen(j)
-            end if
-         end do
-         ls%jne = k
-       end associate
-       return
-    end if
-#endif
-
+    ! (1/2)||c||^2 e Sum c_j Hc_j (acima) + J^T J, com o J (nao escalado, como
+    ! no original) no lssit, em modo nao comprimido, rho = 1. No original, aqui
+    ! se montava J^T J (ou a matriz aumentada) para a MA57; saem tambem as
+    ! rotinas collapse e removenull.
     if ( any( feas%workl(1:m+p) ) ) then
-
        call memevalj(n,x,m,p,feas%workl,ierr,memev)
        if ( ierr .ne. 0 ) return
-
-       jlenmax = maxval( memev%jlen(1:m+p), feas%workl(1:m+p) )
-       jdensit = sum( ( memev%jlen(1:m+p) / n ) * ( ( memev%jlen(1:m+p) + 1 ) / ( n + 1 ) ), feas%workl(1:m+p) )
-       
-       if ( .not. feas%avoidhsqf .and. ( n .le. feas%nmin .or. &
-            ( jlenmax .le. feas%jdenmax * n .and. jdensit .le. feas%hdenmax ) ) ) then
-
-          hsqfnnz = hcnnz
-          
-          outer: do j = 1,m + p
-             if ( feas%workl(j) ) then
-                a = memev%jsta(j)
-                b = a + memev%jlen(j) - 1
-                do k = a,b
-                   if ( memev%jval(k) .ne. 0.0d0 ) then
-                      if ( .not. memev%jsorted(j) ) then
-                         do l = a,b
-                            if ( memev%jvar(l) .ge. memev%jvar(k) .and. memev%jval(l) .ne. 0.0d0 ) then
-!!$                               if (  hsqfnnz + 1 .gt. lim .or. .not. ( n .le. feas%nmin .or. &
-!!$                                    ( 2.0d0 * ( hsqfnnz + 1 - hcnnz ) ) / n / ( n + 1 ) .le. feas%hdenmax ) ) then
-                               if (  hsqfnnz + 1 .gt. lim ) then
-                                  feas%avoidhsqf = .true.
-                                  exit outer
-                               end if
-                               
-                               hsqfnnz = hsqfnnz + 1
-                               hsqfval(hsqfnnz) = memev%jval(k) * memev%jval(l)
-                               hsqfcol(hsqfnnz) = memev%jvar(l)
-                               hsqfrow(hsqfnnz) = memev%jvar(k)
-                            end if
-                         end do
-                      else
-                         do l = k,b
-                            if ( memev%jval(l) .ne. 0.0d0 ) then
-!!$                                if (  hsqfnnz + 1 .gt. lim .or. .not. ( n .le. feas%nmin .or. &
-!!$                                    ( 2.0d0 * ( hsqfnnz + 1 - hcnnz ) ) / n / ( n + 1 ) .le. feas%hdenmax ) ) then
-                                if (  hsqfnnz + 1 .gt. lim ) then
-                                  feas%avoidhsqf = .true.
-                                  exit outer
-                               end if
-                               
-                               hsqfnnz = hsqfnnz + 1
-                               hsqfval(hsqfnnz) = memev%jval(k) * memev%jval(l)
-                               hsqfcol(hsqfnnz) = memev%jvar(l)
-                               hsqfrow(hsqfnnz) = memev%jvar(k)
-                            end if
-                         end do
-                      end if
-                   end if
-                end do
-             end if
-          end do outer
-
-          if ( .not. feas%avoidhsqf ) then
-             call collapse(n,hsqfnnz,hsqfrow,hsqfcol,hsqfval)
-             call removenull(hsqfnnz,hsqfrow,hsqfcol,hsqfval)
-          end if
-       end if
-
-       ! algencan-cg-gpu: o CG precisa da Hessiana n x n (ver evalhal em algencan.f90)
-       if ( feas%avoidhsqf ) then
-          write(*,*) 'In evalhsqf (algencan-cg-gpu): J^T J does not fit in hlnnzmax = ',lim
-          ierr = -97
-          return
-       end if
-
-       if ( feas%avoidhsqf .or. .not. ( n .le. feas%nmin .or. &
-            ( jlenmax .le. feas%jdenmax * n .and. jdensit .le. feas%hdenmax ) ) ) then
-          
-          dim = n
-    
-          hsqfnnz = hcnnz
-          
-          do j = 1,m + p
-             if ( feas%workl(j) ) then
-                nelem = memev%jlen(j)
-             
-                if ( hsqfnnz + nelem + 1 .gt. lim ) then
-                   ierr = -98
-                   return
-                end if
-             
-                dim = dim + 1
-
-                a = memev%jsta(j)
-                b = a + nelem - 1
-
-                hsqfrow(hsqfnnz+1:hsqfnnz+nelem) = memev%jvar(a:b)
-                hsqfcol(hsqfnnz+1:hsqfnnz+nelem) = dim
-                hsqfval(hsqfnnz+1:hsqfnnz+nelem) = memev%jval(a:b)
-
-                hsqfrow(hsqfnnz+nelem+1) = dim
-                hsqfcol(hsqfnnz+nelem+1) = dim
-                hsqfval(hsqfnnz+nelem+1) = - 1.0d0
-                
-                hsqfnnz = hsqfnnz + nelem + 1
-             end if
-          end do
-
-       end if
-
     end if
 
+    associate ( ls => feas%lssit )
+      ls%compressed = .false.
+      ls%rho = 1.0d0
+      k = 0
+      do j = 1,m + p
+         ls%jsta(j) = k + 1
+         ls%jlen(j) = 0
+         ls%constrin(j) = feas%workl(j)
+         if ( feas%workl(j) ) then
+            a = memev%jsta(j)
+            b = a + memev%jlen(j) - 1
+            ls%jlen(j) = memev%jlen(j)
+            ls%jvar(k+1:k+memev%jlen(j)) = memev%jvar(a:b)
+            ls%jval(k+1:k+memev%jlen(j)) = memev%jval(a:b)
+            k = k + memev%jlen(j)
+         end if
+      end do
+      ls%jne = k
+    end associate
+
   end subroutine evalhsqf
-
-  ! *****************************************************************
-  ! *****************************************************************
-
-  subroutine collapse(n,hsqfnnz,hsqfrow,hsqfcol,hsqfval)
-
-    implicit none
-
-    ! SCALAR ARGUMENTS
-    integer, intent(in) :: hsqfnnz,n
-
-    ! ARRAY ARGUMENTS
-    integer, intent(inout) :: hsqfcol(hsqfnnz),hsqfrow(hsqfnnz)
-    real(kind=8), intent(inout) :: hsqfval(hsqfnnz)
-
-    ! LOCAL SCALARS
-    integer :: col,i,k,next,row
-    
-    ! LOCAL ARRAYS
-    integer :: hsqfnext(hsqfnnz),hsqfrowsta(n)
-    real(kind=8) :: r(n)
-    
-    hsqfrowsta(1:n) = 0
-       
-    do k = 1,hsqfnnz
-       row = hsqfrow(k)
-       hsqfnext(k) = hsqfrowsta(row)
-       hsqfrowsta(row) = k
-    end do
-
-    r(1:n) = 0.0d0
-    
-    do i = 1,n
-       next = hsqfrowsta(i)
-       do while ( next .ne. 0 )
-          col = hsqfcol(next)
-          r(col) = r(col) + hsqfval(next)
-          next = hsqfnext(next)
-       end do
-
-       next = hsqfrowsta(i)
-       do while ( next .ne. 0 )
-          col = hsqfcol(next)
-          hsqfval(next) = r(col)
-          r(col) = 0.0d0
-          next = hsqfnext(next)
-       end do
-    end do
-       
-  end subroutine collapse
-
-  ! *****************************************************************
-  ! *****************************************************************
-
-  subroutine removenull(hsqfnnz,hsqfrow,hsqfcol,hsqfval)
-
-    implicit none
-
-    ! SCALAR ARGUMENTS
-    integer, intent(inout) :: hsqfnnz
-
-    ! ARRAY ARGUMENTS
-    integer, intent(inout) :: hsqfcol(hsqfnnz),hsqfrow(hsqfnnz)
-    real(kind=8), intent(inout) :: hsqfval(hsqfnnz)
-
-    ! LOCAL SCALARS
-    integer :: k,tmp
-    
-    ! LOCAL ARRAYS
-    logical :: nonnull(hsqfnnz)
-    integer :: nnind(hsqfnnz)
-
-    nonnull(1:hsqfnnz) = hsqfval(1:hsqfnnz) .ne. 0.0d0
-    
-    tmp = count( nonnull(1:hsqfnnz) )
-    nnind(1:tmp) = pack( (/ (k, k=1,hsqfnnz) /), nonnull(1:hsqfnnz) )
-       
-    hsqfrow(1:tmp) = hsqfrow(nnind(1:tmp))
-    hsqfcol(1:tmp) = hsqfcol(nnind(1:tmp))
-    hsqfval(1:tmp) = hsqfval(nnind(1:tmp))
-    hsqfnnz = tmp
-
-  end subroutine removenull
 
 end module bmfeasgencan

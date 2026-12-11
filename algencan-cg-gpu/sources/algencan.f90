@@ -2,20 +2,16 @@ module bmalgencan
 
   ! algencan-cg-gpu: o subproblema e resolvido pelo Gencan com CG (modgencan +
   ! lssit, de gencan-cg-standalone-gpu/sources), no lugar do Gencan com MA57
-  ! (bmgencan + lss). A aceleracao Newton-KKT (bmnewtkkt) precisa da MA57 e so
-  ! entra com -DALGENCAN_NEWTKKT, com um lss (MA57) proprio para o passo
-  ! Newton-KKT, como no original; o subproblema continua com o CG.
-  ! Com -DALGENCAN_JTJV, o evalhal nao monta H_L + rho J^T J: entrega so H_L e
+  ! (bmgencan + lss). O evalhal nao monta H_L + rho J^T J: entrega so H_L e
   ! passa o J das restricoes ativas ao lssit (modo nao comprimido do lssit de
   ! referencia), que faz H v = H_L v + rho J^T (J v) sem montar J^T J.
+  ! A aceleracao Newton-KKT (bmnewtkkt, MA57 via lss) e a do original.
   ! Mudancas em relacao ao Algencan 4.0.0 marcadas com "algencan-cg-gpu" e
   ! listadas em ../CHANGELOG.md.
   use memev, only: memev_type,memevini,memevend,memevscale,memevalf,memevalg,memevalc,memevalj, &
        memev_backup_type,memevinib,memevendb,memevbackup,memevrestore
-#ifdef ALGENCAN_NEWTKKT
   use bmnewtkkt, only: newtkktb
   use lss, only: lss_type,lssini,lssend
-#endif
   use lssit, only: lssit_type,lssitini,lssitend
   use modgencan, only: gencanb,project
   use bmfeasgencan, only: feasgencanb,feasgenuncb
@@ -82,20 +78,14 @@ module bmalgencan
   end interface
 
   type, private :: aldata_type
-     logical :: avoidhal = .false.
-     ! algencan-cg-gpu: nmin = huge forca a Hessiana explicita H_L + rho J^T J
-     ! (n x n) no evalhal; a forma aumentada (n + ativas) so serve a MA57
-     integer :: nmin = huge( 1 )
-     real(kind=8) :: jdenmax = 0.2d0, hdenmax = 0.1d0
-     
+     ! algencan-cg-gpu: sem avoidhal, nmin, jdenmax e hdenmax (escolha entre a
+     ! Hessiana explicita e a aumentada, que so servia a MA57 no subproblema)
      real(kind=8), pointer :: rho
      logical, dimension(:), pointer :: workl
      real(kind=8), dimension(:), pointer :: lambda,workr
      type(memev_type), pointer :: memev
-#ifdef ALGENCAN_JTJV
      ! algencan-cg-gpu: lssit do subproblema, para o evalhal entregar o J
      type(lssit_type), pointer :: lssit => null()
-#endif
   end type aldata_type
   
   private
@@ -108,12 +98,6 @@ module bmalgencan
        rhofrac = 0.5d0, rhomult = 10.0d0, rhoinimin = macheps12, rhoinimax = macheps12inv
   
   public :: algencan
-
-#ifdef ALGENCAN_NEWTKKT
-  ! algencan-cg-gpu: lss (MA57) so do passo Newton-KKT; no modulo para nao mudar
-  ! a assinatura de algencanb
-  type(lss_type), save :: lssnw
-#endif
 
 contains
 
@@ -191,33 +175,25 @@ contains
          csupnini,fini,nsqfpsupn,sqf
     type(memev_type) :: memev
     type(memev_backup_type) :: memevb
-#ifdef ALGENCAN_JTJV
+    type(lss_type) :: lss
+    ! algencan-cg-gpu: lssit do subproblema (H_L, J, rho e estado da GPU)
     type(lssit_type), target :: lssit
-#else
-    type(lssit_type) :: lssit
-#endif
 
     ! LOCAL ARRAYS
     real(kind=8) :: bestx(n),bestlambda(m+p),nsqf(n),xini(n)
 
     ierr = 0
 
-    ! algencan-cg-gpu: um lssit (Hessiana do subproblema + estado da GPU) para a
-    ! execucao inteira, reaproveitado em todas as iteracoes externas; truehp =
-    ! .true. (Hessiana explicita) e m = p = 0 no lssit (o J^T J ja vem montado
-    ! pelo evalhal)
-#ifdef ALGENCAN_JTJV
-    ! com ALGENCAN_JTJV o lssit guarda tambem o J (jnnzmax, m, p): o evalhal
-    ! entrega so H_L e o J^T J entra no produto, sem ser montado
+    ! algencan-cg-gpu: o lss (MA57) so serve ao passo Newton-KKT. hlnnzmax e
+    ! agora o nnz de H_L (Gencan-CG); a matriz KKT tem mais entradas, e o lss
+    ! recebe huge, como no driver CUTEst original (a memoria so e ocupada de
+    ! fato ate o nnz da matriz KKT)
+    call lssini(huge( 1 ),lss)
+
+    ! algencan-cg-gpu: um lssit para a execucao inteira, reaproveitado em todas
+    ! as iteracoes externas; truehp = .true. (Hessiana explicita). Guarda H_L
+    ! (hlnnzmax) e o J (jnnzmax, m, p): J^T J entra no produto sem ser montado
     call lssitini(evalnal,.true.,hlnnzmax,jnnzmax,n,m,p,lssit)
-#else
-    call lssitini(evalnal,.true.,hlnnzmax,0,n,0,0,lssit)
-#endif
-#ifdef ALGENCAN_NEWTKKT
-    ! como no original (driver CUTEst com hlnnzmax = huge): a memoria so e
-    ! ocupada de fato ate o nnz da matriz KKT
-    call lssini(huge( 1 ),lssnw)
-#endif
 
     call memevini(evalf,evalg,evalc,evalj,evalhl,jnnzmax,n,m,p,memev,pdata)    
 
@@ -243,7 +219,7 @@ contains
 
     csupnini  = max( 0.0d0, max( maxval( abs( memev%c(1:m) ) ), maxval( memev%c(m+1:m+p) ) ) )
     
-    call algencanb(lssit,memev,memevb,n,x,lind,lbnd,uind,ubnd,m,p,lambda,epsfeas, &
+    call algencanb(lss,lssit,memev,memevb,n,x,lind,lbnd,uind,ubnd,m,p,lambda,epsfeas, &
          epscompl,epsopt,maxoutit,rhoauto,rhoini,extallowed,corrin,f,csupn,ssupn,nlpsupn, &
          bdsvio,kktfound,feasfound,bestx,bestlambda,bestf,bestcsupn,bestssupn,bestnlpsupn, &
          bestbdsvio,outiter,totiter,nwcalls,nwtotit,ierr,istop)
@@ -277,11 +253,9 @@ contains
 
        nbds = count( lind(1:n) ) + count( uind(1:n) )
 
-#ifdef ALGENCAN_JTJV
-       ! o J deixado pelo evalhal nao vale para (1/2)||c||^2: o evalhsqf
-       ! (feasgencan.f90) entrega o seu, com rho = 1
+       ! algencan-cg-gpu: o J deixado pelo evalhal nao vale para (1/2)||c||^2:
+       ! o evalhsqf (feasgencan.f90) entrega o seu, com rho = 1
        lssit%constrin(1:m+p) = .false.
-#endif
        if ( nbds .eq. 0 ) then
           call feasgenuncb(lssit,memev,n,x,m,p,epsfeas,maxit, &
                extallowed,sqf,nsqf,nsqfpsupn,iter,ierr,istop)
@@ -316,16 +290,15 @@ contains
     call memevend(memev)
 
     call lssitend(lssit)
-#ifdef ALGENCAN_NEWTKKT
-    call lssend(lssnw)
-#endif
+
+    call lssend(lss)
 
   end subroutine algencan
   
   ! *****************************************************************
   ! *****************************************************************
 
-  subroutine algencanb(lssit,memev,memevb,n,x,lind,lbnd,uind,ubnd,m,p,lambda,epsfeas, &
+  subroutine algencanb(lss,lssit,memev,memevb,n,x,lind,lbnd,uind,ubnd,m,p,lambda,epsfeas, &
        epscompl,epsopt,maxoutit,rhoauto,rhoini,extallowed,corrin,f,csupn,ssupn,nlpsupn, &
        bdsvio,kktfound,feasfound,bestx,bestlambda,bestf,bestcsupn,bestssupn,bestnlpsupn, &
        bestbdsvio,outiter,totiter,nwcalls,nwtotit,ierr,istop)
@@ -343,11 +316,9 @@ contains
          csupn,nlpsupn,ssupn
     type(memev_type), intent(inout), target :: memev
     type(memev_backup_type), intent(inout) :: memevb
-#ifdef ALGENCAN_JTJV
+    type(lss_type), intent(inout) :: lss
+    ! algencan-cg-gpu: lssit do Gencan-CG (o lss fica so para o Newton-KKT)
     type(lssit_type), intent(inout), target :: lssit
-#else
-    type(lssit_type), intent(inout) :: lssit
-#endif
 
     ! ARRAY ARGUMENTS
     logical, intent(in) :: lind(n),uind(n)
@@ -460,7 +431,6 @@ contains
        return
     end if
 
-#ifdef ALGENCAN_NEWTKKT
     write(*,*) 'Trying Newton-KKT.'
        
     nwcalls = nwcalls + 1
@@ -477,7 +447,7 @@ contains
     nwierr = 0
     nwmaxit = 10
     
-    call newtkktb(lssnw,memev,n,nwx,lind,lbnd,uind,ubnd,m,p,nwl,epsfeas,epscompl, &
+    call newtkktb(lss,memev,n,nwx,lind,lbnd,uind,ubnd,m,p,nwl,epsfeas,epscompl, &
          epsopt,nwmaxit,corrin,nwcsupn,nwssupn,nwnlpsupn,nwbdsvio,nwfeasfound,nwfeasx, &
          nwfeasl,nwfeascsupn,nwfeasssupn,nwfeasnlpsupn,nwfeasbdsvio,nwinfeasfound,nwinfeasx, &
          nwinfeasl,nwinfeascsupn,nwinfeasssupn,nwinfeasnlpsupn,nwinfeasbdsvio,nwiter, &
@@ -541,9 +511,6 @@ contains
     end if
     
     call memevrestore(memev,memevb)
-#endif
-    ! algencan-cg-gpu: sem -DALGENCAN_NEWTKKT a aceleracao Newton-KKT (MA57) nao e
-    ! tentada; o metodo e o Lagrangiano aumentado puro
 
     write(*,*) 'Subproblem minimization.'
        
@@ -601,9 +568,7 @@ contains
     aldata%workl => workl(1:m+p)
     aldata%workr => workr(1:m+p)
     aldata%memev => memev
-#ifdef ALGENCAN_JTJV
     aldata%lssit => lssit
-#endif
 
     ! algencan-cg-gpu: Gencan com CG; truehp = .true. no lugar de hfixstr e
     ! precond = .true. (como no cutestma de referencia do Gencan)
@@ -987,7 +952,7 @@ contains
     real(kind=8), intent(out) :: halval(lim)
 
     ! LOCAL SCALARS
-    integer :: a,b,dim,hlnnz,j,jdensit,jlenmax,k,l,m,nelem,p
+    integer :: a,b,hlnnz,j,k,m,p
     type(aldata_type), pointer :: aldata
     type(memev_type), pointer :: memev
 
@@ -1024,13 +989,14 @@ contains
     aldata%workl(1:m) = .true.
     aldata%workl(m+1:m+p) = aldata%workr(m+1:m+p) .gt. 0.0d0
 
-#ifdef ALGENCAN_JTJV
     ! algencan-cg-gpu: H_L fica em halrow/halcol/halval (halnnz = hlnnz) e o J
     ! escalado das restricoes ativas vai para o lssit, linha a linha e sem
     ! buracos (jsta(j+1) = jsta(j) + jlen(j); inativas com jlen = 0), no
     ! formato que o preparehv/computetruehv/comphpre de referencia esperam.
     ! compressed = .false. vem depois do compressed = .true. que o gencan faz
-    ! antes de chamar o evalh.
+    ! antes de chamar o evalh. No original, aqui se montava H_L + rho J^T J
+    ! (ou a matriz aumentada [H_L J^T; J -I/rho]) para a MA57; saem tambem as
+    ! rotinas collapse e removenull, que so serviam a essa montagem.
     if ( any( aldata%workl(1:m+p) ) ) then
        call memevalj(n,x,m,p,aldata%workl,ierr,memev)
        if ( ierr .ne. 0 ) return
@@ -1055,200 +1021,7 @@ contains
       end do
       ls%jne = k
     end associate
-    return
-#endif
-
-    if ( any( aldata%workl(1:m+p) ) ) then
-       call memevalj(n,x,m,p,aldata%workl,ierr,memev)
-       if ( ierr .ne. 0 ) return
-
-       jlenmax = maxval( memev%jlen(1:m+p), aldata%workl(1:m+p) )
-       jdensit = sum( ( memev%jlen(1:m+p) / n ) * ( ( memev%jlen(1:m+p) + 1 ) / ( n + 1 ) ), aldata%workl(1:m+p) )
-       
-       if ( .not. aldata%avoidhal .and. ( n .le. aldata%nmin .or. &
-            ( jlenmax .le. aldata%jdenmax * n .and. jdensit .le. aldata%hdenmax ) ) ) then
-
-          halnnz = hlnnz
-          
-          outer: do j = 1,m + p
-             if ( aldata%workl(j) ) then
-                a = memev%jsta(j)
-                b = a + memev%jlen(j) - 1
-                do k = a,b
-                   if ( memev%scaledjval(k) .ne. 0.0d0 ) then
-                      if ( .not. memev%jsorted(j) ) then
-                         do l = a,b
-                            if ( memev%jvar(l) .ge. memev%jvar(k) .and. memev%scaledjval(l) .ne. 0.0d0 ) then
-!!$                               if ( halnnz + 1 .gt. lim .or. .not. ( n .le. aldata%nmin .or. &
-!!$                                    ( 2.0d0 * ( halnnz + 1 - hlnnz ) ) / n / ( n + 1 ) .le. aldata%hdenmax ) ) then
-                               if ( halnnz + 1 .gt. lim ) then
-                                  aldata%avoidhal = .true.
-                                  exit outer
-                               end if
-                                  
-                               halnnz = halnnz + 1
-                               halval(halnnz) = aldata%rho * memev%scaledjval(k) * memev%scaledjval(l)
-                               halcol(halnnz) = memev%jvar(l)
-                               halrow(halnnz) = memev%jvar(k)
-                            end if
-                         end do
-                      else
-                         do l = k,b
-                            if ( memev%scaledjval(l) .ne. 0.0d0 ) then
-!!$                               if ( halnnz + 1 .gt. lim .or. .not. ( n .le. aldata%nmin .or. &
-!!$                                    ( 2.0d0 * ( halnnz + 1 - hlnnz ) ) / n / ( n + 1 ) .le. aldata%hdenmax ) ) then
-                               if ( halnnz + 1 .gt. lim ) then
-                                  aldata%avoidhal = .true.
-                                  exit outer
-                               end if
-                                  
-                               halnnz = halnnz + 1
-                               halval(halnnz) = aldata%rho * memev%scaledjval(k) * memev%scaledjval(l)
-                               halcol(halnnz) = memev%jvar(l)
-                               halrow(halnnz) = memev%jvar(k)
-                            end if
-                         end do
-                      end if
-                   end if
-                end do
-             end if
-          end do outer
-
-          if ( .not. aldata%avoidhal ) then
-             call collapse(n,halnnz,halrow,halcol,halval)
-             call removenull(halnnz,halrow,halcol,halval)
-          end if
-          
-       end if
-
-       ! algencan-cg-gpu: o CG precisa da Hessiana n x n; se H_L + rho J^T J nao
-       ! coube em lim (hlnnzmax), para aqui em vez de montar a forma aumentada
-       if ( aldata%avoidhal ) then
-          write(*,*) 'In evalhal (algencan-cg-gpu): H_L + rho J^T J does not fit in hlnnzmax = ',lim
-          ierr = -97
-          return
-       end if
-
-       if ( aldata%avoidhal .or. .not. ( n .le. aldata%nmin .or. &
-            ( jlenmax .le. aldata%jdenmax * n .and. jdensit .le. aldata%hdenmax ) ) ) then
-
-          dim = n
-    
-          halnnz = hlnnz
-          
-          do j = 1,m + p
-             if ( aldata%workl(j) ) then
-                nelem = memev%jlen(j)
-             
-                if ( halnnz + nelem + 1 .gt. lim ) then
-                   write(*,*) 'In evalhal (algencan.f90): lack of memory!'
-                   ierr = -98
-                   return
-                end if
-             
-                dim = dim + 1
-
-                a = memev%jsta(j)
-                b = a + nelem - 1
-
-                halrow(halnnz+1:halnnz+nelem) = memev%jvar(a:b)
-                halcol(halnnz+1:halnnz+nelem) = dim
-                halval(halnnz+1:halnnz+nelem) = memev%scaledjval(a:b)
-
-                halrow(halnnz+nelem+1) = dim
-                halcol(halnnz+nelem+1) = dim
-                halval(halnnz+nelem+1) = - 1.0d0 / aldata%rho
-
-                halnnz = halnnz + nelem + 1
-             end if
-          end do
-          
-       end if
-    end if
 
   end subroutine evalhal
-  
-  ! *****************************************************************
-  ! *****************************************************************
-
-  subroutine collapse(n,halnnz,halrow,halcol,halval)
-
-    implicit none
-
-    ! SCALAR ARGUMENTS
-    integer, intent(in) :: halnnz,n
-
-    ! ARRAY ARGUMENTS
-    integer, intent(inout) :: halcol(halnnz),halrow(halnnz)
-    real(kind=8), intent(inout) :: halval(halnnz)
-
-    ! LOCAL SCALARS
-    integer :: col,i,k,next,row
-    
-    ! LOCAL ARRAYS
-    integer :: halnext(halnnz),halrowsta(n)
-    real(kind=8) :: r(n)
-    
-    halrowsta(1:n) = 0
-       
-    do k = 1,halnnz
-       row = halrow(k)
-       halnext(k) = halrowsta(row)
-       halrowsta(row) = k
-    end do
-
-    r(1:n) = 0.0d0
-    
-    do i = 1,n
-       next = halrowsta(i)
-       do while ( next .ne. 0 )
-          col = halcol(next)
-          r(col) = r(col) + halval(next)
-          next = halnext(next)
-       end do
-
-       next = halrowsta(i)
-       do while ( next .ne. 0 )
-          col = halcol(next)
-          halval(next) = r(col)
-          r(col) = 0.0d0
-          next = halnext(next)
-       end do
-    end do
-       
-  end subroutine collapse
-
-  ! *****************************************************************
-  ! *****************************************************************
-
-  subroutine removenull(halnnz,halrow,halcol,halval)
-
-    implicit none
-
-    ! SCALAR ARGUMENTS
-    integer, intent(inout) :: halnnz
-
-    ! ARRAY ARGUMENTS
-    integer, intent(inout) :: halcol(halnnz),halrow(halnnz)
-    real(kind=8), intent(inout) :: halval(halnnz)
-
-    ! LOCAL SCALARS
-    integer :: k,tmp
-    
-    ! LOCAL ARRAYS
-    logical :: nonnull(halnnz)
-    integer :: nnind(halnnz)
-
-    nonnull(1:halnnz) = halval(1:halnnz) .ne. 0.0d0
-    
-    tmp = count( nonnull(1:halnnz) )
-    nnind(1:tmp) = pack( (/ (k, k=1,halnnz) /), nonnull(1:halnnz) )
-       
-    halrow(1:tmp) = halrow(nnind(1:tmp))
-    halcol(1:tmp) = halcol(nnind(1:tmp))
-    halval(1:tmp) = halval(nnind(1:tmp))
-    halnnz = tmp
-
-  end subroutine removenull
 
 end module bmalgencan

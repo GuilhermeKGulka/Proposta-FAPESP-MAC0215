@@ -128,3 +128,24 @@
   - **[NÃO VERIFICADO]** se as divergências de C-RELOAD, DEGTRIDL e JANNSON3 são arredondamento. Falta o controle de somas invertidas.
 
 O tempo local é o de parede, nesta máquina. O da tabela é tempo de CPU, medido em outra máquina.
+
+## 2026-12-11 — versão única: Newton-KKT sempre e `JᵀJ` nunca montado
+
+As macros `ALGENCAN_NEWTKKT` e `ALGENCAN_JTJV` saíram. O comportamento delas virou o único, e a versão sem aceleração e a que montava `JᵀJ` deixam de existir.
+
+| Arquivo | Mudança em relação ao Algencan 4.0.0 | Por quê |
+|---|---|---|
+| `sources/algencan.f90` | O `algencan` cria um `lss` (MA57, só para o Newton-KKT, como no original) e um `lssit` (Gencan-CG). Os dois são passados ao `algencanb`. O `evalhal` entrega só `H_L` e copia o J ativo escalado e o ρ para o `lssit`. Saem a escolha entre a Hessiana explícita e a aumentada (`avoidhal`, `nmin`, `jdenmax`, `hdenmax`) e as rotinas `collapse` e `removenull`. | O CG só precisa de produtos `Hv = H_L v + ρ Jᵀ(J v)`. Montar `JᵀJ` custa Σ kₐ² por iteração e pode não caber na memória. |
+| `sources/feasgencan.f90` | O mesmo no `evalhsqf`, com ρ = 1 e o J não escalado. Saem `avoidhsqf`, `nmin`, `jdenmax`, `hdenmax`, `collapse` e `removenull`. | Idem, na fase de viabilidade. |
+| `cutest/algencanma.f90` | `hlnnzmax = nnz(H_L)`. Sai a estimativa de `nnz(JᵀJ)` (`hlest`, `hlnnzcap`). O `medicao.txt` traz `nnzj` (nnz do Jacobiano) no lugar de `hlest`. | A estimativa só servia à montagem. |
+| `CMakeLists.txt` | Só `algencan_cpu`, `algencan_gpu` e `algencan_ma57` (referência). A HSL passa a ser obrigatória: `lss.f90` e `newtkkt.f90` vêm do 4.0.0, sem cópia. | Como no original, o Algencan não existe sem a MA57. |
+| `run-medicao.sh`, `analise.py`, `graficos.py`, `tabela_mestra.py` | Coluna `nnzj`. O tamanho do problema nas análises passa a ser `nnzprod = nnz(H_L) + 2 nnz(J)`, as entradas lidas por produto no CG (os CSVs antigos usam `hlest`). | |
+
+**Validação** (`resultados/rodadas/2026-12-11_validacao-limpeza`):
+- `compare-cpu-ref.sh`: 0 diferenças. `run-tests.sh`: 9 OK.
+- HS10: `cpu`, `gpu` e `ma57` com o mesmo `f`, 13 iterações externas e 47 internas.
+- 12 problemas das rodadas `cnj`/`gnj` (até 12 s), contra os resultados arquivados:
+  - `algencan_cpu`: 12/12 idênticos (`istop`, iterações externas e internas, `f`);
+  - `algencan_gpu`: 8/12 idênticos. A2ESSNDL, A5ESSNDL, A2ENSNDL e A0NSSSSL diferem, mas o mesmo binário também varia de uma execução para outra (A2ESSNDL 4 vezes: 24, 24, 22 e 21 iterações internas). Não é efeito da limpeza.
+- **[ABERTO]** O CG na GPU não é determinístico de uma execução para outra no modo não comprimido. Nossos kernels de redução têm ordem fixa. A hipótese é o SpMV do hipSPARSE (`HS_SPMV_ALG_DEFAULT`, sem `preprocess` para J e Jᵀ) usar atômicos em linhas longas **[NÃO VERIFICADO]**. As linhas de Jᵀ desses problemas são longas.
+- Build sem a HSL (`-DALGENCAN_REF_DIR=/nao/existe`): o CMake para com "HSL (MA57) nao encontrada em ...".

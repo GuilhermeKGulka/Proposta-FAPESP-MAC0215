@@ -4,9 +4,9 @@
 program algencama
 
   ! algencan-cg-gpu: driver CUTEst do Algencan 4.0.0 (algencanma-forcutest.f90)
-  ! com tres mudancas (../CHANGELOG.md): hlnnzmax finito, calculado da estrutura
-  ! do Jacobiano (a GPU aloca tudo uma vez com essa capacidade); tempo de parede
-  ! da chamada ao algencan; medicao.txt sob GENCAN_TIMING.
+  ! com tres mudancas (../CHANGELOG.md): hlnnzmax = nnz(H_L), finito (o lssit e
+  ! a GPU alocam tudo uma vez com essa capacidade; J^T J nao e montado); tempo
+  ! de parede da chamada ao algencan; medicao.txt sob GENCAN_TIMING.
   ! Com ALGENCAN_REF, o mesmo driver e ligado ao Algencan 4.0.0 original (MA57,
   ! executavel algencan_ma57): hlnnzmax volta a huge( 1 ), como no original, e os
   ! contadores do lssit saem zerados no medicao.txt.
@@ -35,12 +35,11 @@ program algencama
   real(kind=8) :: bdsvio,csupn,epsfeas,epscompl,epsopt,f,finish,jval(1),nlpsupn,rhoini,ssupn,start
   type(pdata_type), target :: pdata
 
-  ! algencan-cg-gpu: estimativa de hlnnzmax e tempo de parede
-  integer, parameter :: hlnnzcap = 150000000   ! 40 bytes/entrada na GPU: ~6 GB
+  ! algencan-cg-gpu: hlnnzmax, nnz do Jacobiano (medicao) e tempo de parede
   integer :: nnzh,nnzjp
-  integer(kind=8) :: hlest,wc0,wc1,wrate
+  integer(kind=8) :: wc0,wc1,wrate
   real(kind=8) :: wsolve
-  integer, allocatable :: jpvar(:),jpcon(:),jplen(:)
+  integer, allocatable :: jpvar(:),jpcon(:)
 #if defined(GENCAN_TIMING) && defined(ALGENCAN_REF)
   real(kind=8), parameter :: tm_tcg = 0.0d0, tm_tprep = 0.0d0, tm_tinit = 0.0d0
   integer(kind=8), parameter :: tm_itcg = 0, tm_ncg = 0, tm_nprep = 0, tm_nnzh = 0, &
@@ -214,8 +213,9 @@ program algencama
 
   ! algencan-cg-gpu: no original, hlnnzmax = huge( 1 ) (so funciona porque o
   ! Linux nao reserva a memoria de fato). Aqui: nnz da Hessiana do Lagrangiano
-  ! (triangulo) mais o maior J^T J possivel, sum_j len_j (len_j + 1) / 2 sobre
-  ! as restricoes (as de dois lados contam duas vezes), limitado a hlnnzcap.
+  ! (triangulo), porque o J^T J entra no produto sem ser montado. O lss do
+  ! Newton-KKT continua com huge (algencan.f90). nnzjp (nnz do Jacobiano das
+  ! restricoes) so vai para o medicao.txt.
   call cutest_cdimsh(status,nnzh)
 
   if ( status .ne. 0 ) then
@@ -223,7 +223,7 @@ program algencama
      stop
   end if
 
-  allocate(jpvar(jnnzmax),jpcon(jnnzmax),jplen(pdata%m_orig),stat=allocerr)
+  allocate(jpvar(jnnzmax),jpcon(jnnzmax),stat=allocerr)
 
   if ( allocerr .ne. 0 ) then
      write(*,*) 'Allocation error.'
@@ -237,29 +237,14 @@ program algencama
      stop
   end if
 
-  jplen(1:pdata%m_orig) = 0
-  do i = 1,nnzjp
-     jplen(jpcon(i)) = jplen(jpcon(i)) + 1
-  end do
-
-  hlest = nnzh
-  do j = 1,pdata%m_orig
-     hlest = hlest + ( int( jplen(j), 8 ) * ( jplen(j) + 1 ) ) / 2 * merge( 2, 1, pdata%ccor(j) .ne. 0 )
-  end do
-
-  hlnnzmax = int( min( hlest, int( hlnnzcap, 8 ) ) )
+  hlnnzmax = max( nnzh, 1 )
 #ifdef ALGENCAN_REF
   hlnnzmax = huge( 1 )
 #endif
-#ifdef ALGENCAN_JTJV
-  ! J^T J nao e montado: a Hessiana guardada e so H_L [ABERTO: a fase de
-  ! viabilidade (feasgencan) ainda monta J^T J e pode nao caber aqui]
-  hlnnzmax = max( nnzh, 1 )
-#endif
 
-  write(*,*) 'algencan-cg-gpu: nnz(H_L) = ',nnzh,' estimate with J^T J = ',hlest,' hlnnzmax = ',hlnnzmax
+  write(*,*) 'algencan-cg-gpu: nnz(H_L) = ',nnzh,' nnz(J) = ',nnzjp,' hlnnzmax = ',hlnnzmax
 
-  deallocate(jpvar,jpcon,jplen)
+  deallocate(jpvar,jpcon)
 
   allocate(pdata%jperm(jnnzmax),pdata%frelem(max(jnnzmax,hlnnzmax)),pdata%ifrelem(max(jnnzmax,hlnnzmax)),stat=allocerr)
 
@@ -384,12 +369,12 @@ program algencama
   ! algencan-cg-gpu: uma linha com as metricas da medicao (tempos em s); campos:
   ! pname n m+p istop ierr f csupn ssupn nlpsupn bdsvio outiter totiter
   ! fcnt gcnt ccnt jcnt hcnt t_solve t_cpu t_init t_prep t_cg it_cg ncg nprep
-  ! nnzh nnzface_media mem_alloc mem_dev hlnnzmax hlest
+  ! nnzh nnzface_media mem_alloc mem_dev hlnnzmax nnzj
   open(21,file='medicao.txt')
   write(21,9100) trim(pname),n,m+p,istop,ierr,f,csupn,ssupn,nlpsupn,bdsvio, &
        outiter,totiter,pdata%counters(1:5),wsolve,finish - start,tm_tinit,tm_tprep,tm_tcg, &
        tm_itcg,tm_ncg,tm_nprep,tm_nnzh,merge(tm_nnzface / max(tm_nface,1_8), -1_8, tm_nface .gt. 0), &
-       tm_memgpu,tm_memdev,hlnnzmax,hlest
+       tm_memgpu,tm_memdev,hlnnzmax,int( nnzjp, 8 )
   close(21)
 #endif
 

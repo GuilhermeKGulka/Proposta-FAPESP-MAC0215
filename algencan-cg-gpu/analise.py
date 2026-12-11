@@ -9,11 +9,13 @@ por problema. Sem -o, o prefixo e o do primeiro CSV.
   - CPU x GPU (quando os dois rodaram): mesmo istop, mesmas iteracoes externas
     e internas e mesmos contadores; f, csupn e nlpsupn dentro de 1e-8
     (f relativo a max(1, |f|));
-  - GPU x MA57 local (modo ma57, Algencan 4.0.0 original com Newton-KKT):
+  - GPU x MA57 local (modo ma57, Algencan 4.0.0 original):
     status (KKT ou nao), f e razao de tempos;
   - contra a tabela publicada (Algencan 4.0 + MA57, ../Algencan-GPU/table-nlp.txt):
-    status e f. Nao se espera igualdade entre CG e MA57: o subproblema e outro
-    e o Algencan-CG nao tem aceleracao Newton-KKT.
+    status e f. Nao se espera igualdade entre CG e MA57: o subproblema e outro.
+Tamanho do problema: nnzprod = nnz(H_L) + 2 nnz(J), as entradas lidas por
+produto Hessiana-vetor no CG. CSVs anteriores a 11/12 nao tem nnzj e usam
+hlest (estimativa de nnz(H_L + rho J^T J), quando J^T J era montado).
 O inicio do .md traz o resumo agregado (contagens, medianas por faixa).
 """
 import argparse
@@ -27,7 +29,7 @@ LIMITE = 1800.0
 TABELA = Path(__file__).resolve().parent.parent / "Algencan-GPU" / "table-nlp.txt"
 CONTADORES = ["outiter", "totiter", "fcnt", "gcnt", "ccnt", "jcnt", "hcnt"]
 CAMPOS = ["n", "mp", "istop", "ierr", "f", "csupn", "nlpsupn", "t_solve", "t_init",
-          "t_prep", "t_cg", "it_cg", "nnzh", "mem_dev", "hlnnzmax", "hlest"] + CONTADORES
+          "t_prep", "t_cg", "it_cg", "nnzh", "mem_dev", "hlnnzmax", "nnzprod"] + CONTADORES
 MODOS = ("gpu", "cpu", "ma57")
 
 
@@ -110,10 +112,10 @@ def linha_problema(prob, gr, tab):
             .replace("1o", "GPU").replace("2o", "MA57")
         r["gpu_x_ma57_df"] = dfrel(r["gpu_f"], r["ma57_f"])
         r["razao_gpu_ma57"] = r["gpu_t_solve"] / r["ma57_t_solve"]
-    # nnz da Hessiana do problema: estimativa hlest (igual em todos os modos)
+    # tamanho do problema: nnzprod (igual em todos os modos)
     for m in MODOS:
         if ok[m]:
-            r["hlest"] = r[f"{m}_hlest"]
+            r["nnzprod"] = r[f"{m}_nnzprod"]
             r["n"], r["mp"] = r[f"{m}_n"], r[f"{m}_mp"]
             break
     if prob in tab.index:
@@ -173,8 +175,8 @@ def resumo_agregado(res):
                 f"- dentro da tolerância, contadores diferentes: {c.str.startswith('ok (').sum() - (c == 'ok (identicos)').sum()}",
                 f"- fora da tolerância: {c.str.startswith('FORA').sum()}",
                 f"- istop diferente: {c.str.startswith('istop').sum()}", "",
-                "Speedup CPU/GPU (t_solve) por nnz estimado de H_L + ρJᵀJ (`hlest`):", ""]
-        out += faixas(res, "hlest", [0, 1e4, 1e5, 1e6, 1e7, np.inf],
+                "Speedup CPU/GPU (t_solve) por entradas lidas por produto Hv (`nnzprod`):", ""]
+        out += faixas(res, "nnzprod", [0, 1e4, 1e5, 1e6, 1e7, np.inf],
                       ["< 1e4", "1e4–1e5", "1e5–1e6", "1e6–1e7", "≥ 1e7"], "speedup")
         out += ["", "Speedup CPU/GPU por tempo da CPU-CG:", ""]
         out += faixas(res, "cpu_t_solve", [0, 0.1, 1, 10, np.inf],
@@ -193,8 +195,8 @@ def resumo_agregado(res):
         out += ["", "Razão de tempos GPU/MA57 (> 1: MA57 mais rápida), ambos KKT, por tempo da MA57 local:", ""]
         out += faixas(ak, "ma57_t_solve", [0, 0.1, 1, 10, np.inf],
                       ["< 0,1 s", "0,1–1 s", "1–10 s", "≥ 10 s"], "razao_gpu_ma57")
-        out += ["", "A mesma razão por `hlest`:", ""]
-        out += faixas(ak, "hlest", [0, 1e4, 1e5, 1e6, 1e7, np.inf],
+        out += ["", "A mesma razão por `nnzprod`:", ""]
+        out += faixas(ak, "nnzprod", [0, 1e4, 1e5, 1e6, 1e7, np.inf],
                       ["< 1e4", "1e4–1e5", "1e5–1e6", "1e6–1e7", "≥ 1e7"], "razao_gpu_ma57")
         out.append("")
 
@@ -219,6 +221,9 @@ def main():
     for c in df.columns[df.columns.get_loc("pname") + 1:]:
         if df[c].dtype == object:
             df[c] = df[c].map(lambda s: real_fortran(s) if isinstance(s, str) else s)
+    nnzj = df["nnzj"] if "nnzj" in df else pd.Series(np.nan, index=df.index)
+    hlest = df["hlest"] if "hlest" in df else pd.Series(np.nan, index=df.index)
+    df["nnzprod"] = (df["nnzh"] + 2 * nnzj).where(nnzj.notna(), hlest)
     tab = le_tabela()
     res = pd.DataFrame([linha_problema(p, gr, tab) for p, gr in df.groupby("problema", sort=False)])
     res.to_csv(f"{pref}_resumo.csv", index=False)
@@ -239,13 +244,13 @@ def main():
         return v(f"{m}_t_solve", x, "{:.3f}") if s == "ok" else (s if isinstance(s, str) else "-")
 
     out += ["## Por problema", "",
-            "| Problema | n | m | hlest | istop GPU | outit | innit | CPU t | GPU t | speedup | CPU x GPU "
+            "| Problema | n | m | nnzprod | istop GPU | outit | innit | CPU t | GPU t | speedup | CPU x GPU "
             "| MA57 istop | MA57 t | GPU/MA57 | GPU x MA57 | tab SC | tab t |",
             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for _, x in res.iterrows():
         m = "gpu" if x.get("gpu_status") == "ok" else "cpu"
         out.append(f"| {x['problema']} | {v('n', x, '{:.0f}')} | {v('mp', x, '{:.0f}')} | "
-                   f"{v('hlest', x, '{:.0f}')} | {v(m + '_istop', x, '{:.0f}')} | "
+                   f"{v('nnzprod', x, '{:.0f}')} | {v(m + '_istop', x, '{:.0f}')} | "
                    f"{v(m + '_outiter', x, '{:.0f}')} | {v(m + '_totiter', x, '{:.0f}')} | "
                    f"{t('cpu', x)} | {t('gpu', x)} | {v('speedup', x, '{:.2f}')} | {v('cpu_x_gpu', x)} | "
                    f"{v('ma57_istop', x, '{:.0f}')} | {t('ma57', x)} | {v('razao_gpu_ma57', x, '{:.2f}')} | "

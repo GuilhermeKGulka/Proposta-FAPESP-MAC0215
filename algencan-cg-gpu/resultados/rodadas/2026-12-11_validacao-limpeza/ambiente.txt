@@ -1,0 +1,9 @@
+data: 2026-12-11T06:04:42-03:00
+commit: f5144bf (com alteracoes locais)
+cpu: AMD Ryzen 9 7900 12-Core Processor
+memoria: 30 GB
+gfortran: GNU Fortran (GCC) 16.2.1 20260819 (Red Hat 16.2.1-2)
+GPU[0]		: Card Series: 		AMD Radeon RX 9070 XT
+GPU[1]		: Card Series: 		AMD Ryzen 9 7900 12-Core Processor
+preset: amd-medicao, MODOS=cpu gpu, LIMITE=120s (0 = sem limite)
+obs: validacao da retirada das macros (11/12): alvos novos algencan_cpu/algencan_gpu x rodadas cnj/gnj arquivadas. CPU: 12/12 identicos. GPU: 8/12 identicos; os 4 que diferem (A2ESSNDL, A5ESSNDL, A2ENSNDL, A0NSSSSL) variam de uma execucao para outra no mesmo binario (A2ESSNDL 4x: totiter 24, 24, 22, 21)
