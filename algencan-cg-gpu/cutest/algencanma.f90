@@ -15,6 +15,7 @@ program algencama
 #if defined(GENCAN_TIMING) && !defined(ALGENCAN_REF)
   use lssit, only: tm_tcg, tm_tprep, tm_tinit, tm_itcg, tm_ncg, tm_nprep, tm_nnzh, &
                    tm_nnzface, tm_nface, tm_memgpu, tm_memdev
+  use memev, only: tm_teval, tm_tnkkt, tm_teval_nk
 #endif
 
   implicit none
@@ -44,6 +45,12 @@ program algencama
   real(kind=8), parameter :: tm_tcg = 0.0d0, tm_tprep = 0.0d0, tm_tinit = 0.0d0
   integer(kind=8), parameter :: tm_itcg = 0, tm_ncg = 0, tm_nprep = 0, tm_nnzh = 0, &
        tm_nnzface = 0, tm_nface = 0, tm_memgpu = 0, tm_memdev = 0
+  ! no original so o tempo das avaliacoes e medido (pelo driver)
+  real(kind=8) :: tm_teval = 0.0d0, tm_tnkkt = 0.0d0, tm_teval_nk = 0.0d0
+#endif
+#ifdef GENCAN_TIMING
+  ! algencan-cg-gpu: relogio das avaliacoes (tev_ini/tev_fim, nos callbacks)
+  integer(kind=8) :: tev_c0
 #endif
 
   ! LOCAL ARRAYS
@@ -369,12 +376,14 @@ program algencama
   ! algencan-cg-gpu: uma linha com as metricas da medicao (tempos em s); campos:
   ! pname n m+p istop ierr f csupn ssupn nlpsupn bdsvio outiter totiter
   ! fcnt gcnt ccnt jcnt hcnt t_solve t_cpu t_init t_prep t_cg it_cg ncg nprep
-  ! nnzh nnzface_media mem_alloc mem_dev hlnnzmax nnzj
+  ! nnzh nnzface_media mem_alloc mem_dev hlnnzmax nnzj t_eval t_nkkt t_eval_nk
+  ! (t_eval: todas as avaliacoes; t_nkkt: chamadas ao Newton-KKT, incluindo
+  ! as avaliacoes feitas nelas, que sao t_eval_nk)
   open(21,file='medicao.txt')
   write(21,9100) trim(pname),n,m+p,istop,ierr,f,csupn,ssupn,nlpsupn,bdsvio, &
        outiter,totiter,pdata%counters(1:5),wsolve,finish - start,tm_tinit,tm_tprep,tm_tcg, &
        tm_itcg,tm_ncg,tm_nprep,tm_nnzh,merge(tm_nnzface / max(tm_nface,1_8), -1_8, tm_nface .gt. 0), &
-       tm_memgpu,tm_memdev,hlnnzmax,int( nnzjp, 8 )
+       tm_memgpu,tm_memdev,hlnnzmax,int( nnzjp, 8 ),tm_teval,tm_tnkkt,tm_teval_nk
   close(21)
 #endif
 
@@ -391,7 +400,7 @@ program algencama
 
 9000 format(1X,I2,1X,I3,0P,F12.6,2(1X,I6),1X,1P,D24.16,4(1X,1P,D7.1),9(1X,I8))
 #ifdef GENCAN_TIMING
-9100 format(A,4(1X,I0),5(1X,ES24.16),7(1X,I0),5(1X,ES14.7),9(1X,I0))
+9100 format(A,4(1X,I0),5(1X,ES24.16),7(1X,I0),5(1X,ES14.7),9(1X,I0),3(1X,ES14.7))
 #endif
 
 contains
@@ -417,6 +426,9 @@ contains
     type(pdata_type), pointer :: pdata
     
     call c_f_pointer(pdataptr,pdata)
+#ifdef GENCAN_TIMING
+    call tev_ini()
+#endif
     pdata%counters(1) = pdata%counters(1) + 1
 
     pdata%xfull(pdata%freeind(1:pdata%nfree)) = x(1:n)
@@ -427,6 +439,9 @@ contains
        return
     end if
     
+#ifdef GENCAN_TIMING
+    call tev_fim()
+#endif
   end subroutine evalf
 
   ! *****************************************************************
@@ -451,6 +466,9 @@ contains
     type(pdata_type), pointer :: pdata
 
     call c_f_pointer(pdataptr,pdata)
+#ifdef GENCAN_TIMING
+    call tev_ini()
+#endif
     pdata%counters(2) = pdata%counters(2) + 1
 
     pdata%xfull(pdata%freeind(1:pdata%nfree)) = x(1:n)
@@ -470,6 +488,9 @@ contains
        return
     end if
     
+#ifdef GENCAN_TIMING
+    call tev_fim()
+#endif
   end subroutine evalg
 
   ! *****************************************************************
@@ -494,6 +515,9 @@ contains
     type(pdata_type), pointer :: pdata
     
     call c_f_pointer(pdataptr,pdata)
+#ifdef GENCAN_TIMING
+    call tev_ini()
+#endif
     pdata%counters(3) = pdata%counters(3) + 1
 
     pdata%xfull(pdata%freeind(1:pdata%nfree)) = x(1:n)
@@ -506,6 +530,9 @@ contains
 
     c(1:m+p) = pdata%ca(1:m+p) * c(pdata%cmap(1:m+p)) + pdata%cb(1:m+p)
     
+#ifdef GENCAN_TIMING
+    call tev_fim()
+#endif
   end subroutine evalc
 
   ! *****************************************************************
@@ -541,6 +568,9 @@ contains
     ! and all of them are being computed.
     
     call c_f_pointer(pdataptr,pdata)
+#ifdef GENCAN_TIMING
+    call tev_ini()
+#endif
     pdata%counters(4) = pdata%counters(4) + 1
     
     pdata%xfull(pdata%freeind(1:pdata%nfree)) = x(1:n)
@@ -594,6 +624,9 @@ contains
 
     sorted(1:m+p) = .false.
     
+#ifdef GENCAN_TIMING
+    call tev_fim()
+#endif
   end subroutine evalj
 
   ! *****************************************************************
@@ -620,6 +653,9 @@ contains
     type(pdata_type), pointer :: pdata
     
     call c_f_pointer(pdataptr,pdata)
+#ifdef GENCAN_TIMING
+    call tev_ini()
+#endif
     pdata%counters(5) = pdata%counters(5) + 1
 
     pdata%xfull(pdata%freeind(1:pdata%nfree)) = x(1:n)
@@ -656,7 +692,25 @@ contains
        hlval(1:nfrelem) = hlval(pdata%ifrelem(1:nfrelem))
     end if
     
+#ifdef GENCAN_TIMING
+    call tev_fim()
+#endif
   end subroutine evalhl
+
+#ifdef GENCAN_TIMING
+  ! *****************************************************************
+  ! algencan-cg-gpu: relogio das avaliacoes (os callbacks nao se aninham)
+
+  subroutine tev_ini()
+    call system_clock(tev_c0)
+  end subroutine tev_ini
+
+  subroutine tev_fim()
+    integer(kind=8) :: c1,rate
+    call system_clock(c1,rate)
+    tm_teval = tm_teval + real(c1 - tev_c0,8) / real(rate,8)
+  end subroutine tev_fim
+#endif
 
 ! ******************************************************************
 ! ******************************************************************

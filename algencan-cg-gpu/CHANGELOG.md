@@ -149,3 +149,23 @@ As macros `ALGENCAN_NEWTKKT` e `ALGENCAN_JTJV` saíram. O comportamento delas vi
   - `algencan_gpu`: 8/12 idênticos. A2ESSNDL, A5ESSNDL, A2ENSNDL e A0NSSSSL diferem, mas o mesmo binário também varia de uma execução para outra (A2ESSNDL 4 vezes: 24, 24, 22 e 21 iterações internas). Não é efeito da limpeza.
 - **[ABERTO]** O CG na GPU não é determinístico de uma execução para outra no modo não comprimido. Nossos kernels de redução têm ordem fixa. A hipótese é o SpMV do hipSPARSE (`HS_SPMV_ALG_DEFAULT`, sem `preprocess` para J e Jᵀ) usar atômicos em linhas longas **[NÃO VERIFICADO]**. As linhas de Jᵀ desses problemas são longas.
 - Build sem a HSL (`-DALGENCAN_REF_DIR=/nao/existe`): o CMake para com "HSL (MA57) nao encontrada em ...".
+
+## 2026-12-11 — contadores de tempo das avaliações e do Newton-KKT (`GENCAN_TIMING`)
+
+Só nos presets `*-medicao`. Sem a macro, o código é o mesmo.
+
+| Arquivo | Mudança |
+|---|---|
+| `sources/memev.f90` | Variáveis de módulo `tm_teval`, `tm_tnkkt`, `tm_teval_nk` (tempo de parede, s). |
+| `sources/algencan.f90` | Zera os contadores no início do `algencan`. Mede cada chamada ao `newtkktb` (`tm_tnkkt`) e o tempo das avaliações feitas dentro dela (`tm_teval_nk`). |
+| `cutest/algencanma.f90` | `tev_ini`/`tev_fim` em volta de cada callback (`evalf`, `evalg`, `evalc`, `evalj`, `evalhl`), acumulando `tm_teval`. No `algencan_ma57` só `t_eval` é medido. O `medicao.txt` ganha `t_eval t_nkkt t_eval_nk`. |
+| `run-medicao.sh` | Colunas novas no CSV. |
+
+Decomposição do `t_solve`:
+- avaliações = `t_eval`;
+- Newton-KKT sem avaliações = `t_nkkt − t_eval_nk`;
+- CG = `t_cg`;
+- preparação da Hessiana = `t_prep`;
+- resto (lógica do Gencan, pré-condicionador, cópia do J, laço externo, fase de viabilidade) = `t_solve − t_eval − (t_nkkt − t_eval_nk) − t_cg − t_prep`.
+
+Validação: HS10 com o mesmo resultado nos três alvos e os campos novos coerentes. O build `amd` (sem a macro) compila.

@@ -38,7 +38,7 @@ mkdir -p "$OUT" "$B/logs"
 touch "$DONE"
 ulimit -s unlimited
 
-CAMPOS="pname,n,mp,istop,ierr,f,csupn,ssupn,nlpsupn,bdsvio,outiter,totiter,fcnt,gcnt,ccnt,jcnt,hcnt,t_solve,t_cpu,t_init,t_prep,t_cg,it_cg,ncg,nprep,nnzh,nnzface,mem_alloc,mem_dev,hlnnzmax,nnzj"
+CAMPOS="pname,n,mp,istop,ierr,f,csupn,ssupn,nlpsupn,bdsvio,outiter,totiter,fcnt,gcnt,ccnt,jcnt,hcnt,t_solve,t_cpu,t_init,t_prep,t_cg,it_cg,ncg,nprep,nnzh,nnzface,mem_alloc,mem_dev,hlnnzmax,nnzj,t_eval,t_nkkt,t_eval_nk"
 [ -f "$CSV" ] || echo "maquina,problema,modo,status,t_total,$CAMPOS" > "$CSV"
 
 AMB=$OUT/${MAQUINA}_ambiente.txt

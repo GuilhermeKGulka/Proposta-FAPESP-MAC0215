@@ -16,7 +16,11 @@ module bmalgencan
   use modgencan, only: gencanb,project
   use bmfeasgencan, only: feasgencanb,feasgenuncb
   use iso_c_binding, only: c_ptr,c_loc,c_f_pointer
-  
+#ifdef GENCAN_TIMING
+  ! algencan-cg-gpu: contadores da medicao (ver memev.f90)
+  use memev, only: tm_teval,tm_tnkkt,tm_teval_nk
+#endif
+
   implicit none
 
   interface
@@ -184,6 +188,10 @@ contains
 
     ierr = 0
 
+#ifdef GENCAN_TIMING
+    tm_teval = 0.0d0;  tm_tnkkt = 0.0d0;  tm_teval_nk = 0.0d0
+#endif
+
     ! algencan-cg-gpu: o lss (MA57) so serve ao passo Newton-KKT. hlnnzmax e
     ! agora o nnz de H_L (Gencan-CG); a matriz KKT tem mais entradas, e o lss
     ! recebe huge, como no driver CUTEst original (a memoria so e ocupada de
@@ -338,7 +346,11 @@ contains
          infeasbdsvio,infeascsupn,infeasssupn,infeasnlpsupn
     real(kind=8), target :: rho
     type(aldata_type), target :: aldata
-    
+#ifdef GENCAN_TIMING
+    integer(kind=8) :: tmc0,tmc1,tmrate
+    real(kind=8) :: tmev0
+#endif
+
     ! LOCAL ARRAYS
     logical, target :: workl(m+p)
     real(kind=8), target :: workr(m+p)
@@ -446,12 +458,21 @@ contains
 
     nwierr = 0
     nwmaxit = 10
-    
+
+#ifdef GENCAN_TIMING
+    call system_clock(tmc0,tmrate)
+    tmev0 = tm_teval
+#endif
     call newtkktb(lss,memev,n,nwx,lind,lbnd,uind,ubnd,m,p,nwl,epsfeas,epscompl, &
          epsopt,nwmaxit,corrin,nwcsupn,nwssupn,nwnlpsupn,nwbdsvio,nwfeasfound,nwfeasx, &
          nwfeasl,nwfeascsupn,nwfeasssupn,nwfeasnlpsupn,nwfeasbdsvio,nwinfeasfound,nwinfeasx, &
          nwinfeasl,nwinfeascsupn,nwinfeasssupn,nwinfeasnlpsupn,nwinfeasbdsvio,nwiter, &
          nwierr,nwistop)
+#ifdef GENCAN_TIMING
+    call system_clock(tmc1)
+    tm_tnkkt = tm_tnkkt + real(tmc1 - tmc0,8) / real(tmrate,8)
+    tm_teval_nk = tm_teval_nk + ( tm_teval - tmev0 )
+#endif
 
     nwtotit = nwtotit + nwiter
           

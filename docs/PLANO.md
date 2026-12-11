@@ -393,6 +393,15 @@ Exemplos: EIGENB2 (703 s no Algencan, 49 s na GPU), TRO41X9 (268 s e 2,6 s), MSS
 | Só a CPU terminou em 120 s | 0 problemas |
 
 - BRITGAS é a exceção: CPU 2,8 s, GPU 75 s. Trajetórias diferentes **[ABERTO]**.
+- **Divisão do tempo** (`rodadas/2026-12-11_divisao-tempo`, 10 problemas, com os contadores `t_eval`/`t_nkkt`). Fatia de cada parte na soma dos tempos:
+
+  | | Avaliações | Newton-KKT (MA57) | CG | Prep. da Hessiana | Resto do Gencan e do Algencan |
+  |---|---|---|---|---|---|
+  | GPU | 21% | 49% | 25% | 2% | 2% |
+  | CPU | 17% | 42% | 40% | 0% | 1% |
+
+  - O "fora do CG" medido antes (43–62%) é quase todo **Newton-KKT na MA57** e **avaliações do CUTEst**. A lógica do Gencan não passa de 8% em nenhum problema.
+  - Exemplos: RDW2D52F é resolvido pelo Newton-KKT antes de qualquer subproblema (96% MA57); em ROSEPETAL, metade são avaliações e metade MA57; EIGENC2, CBS e SYNPOP24 são dominados pelo CG.
 - **Validação da versão única** (`rodadas/2026-12-11_validacao-limpeza`, 12 problemas): `algencan_cpu` deu 12/12 idênticos às rodadas arquivadas. `algencan_gpu` deu 8/12. Os 4 restantes variam também entre execuções do mesmo binário (A2ESSNDL, 4 execuções: 24, 24, 22 e 21 iterações internas). **O CG na GPU com J não é determinístico (§7.7).**
 
 ---
@@ -537,7 +546,8 @@ Pendências:
 4. **[ABERTO]** Escolha automática CPU/GPU por tamanho (`usegpu`, PLANO §7.5). Abaixo de ~10⁵ entradas por produto, a CPU ganha.
 5. **[ABERTO]** Pré-condicionador com ρ grande. É o limite estrutural do CG dentro do Lagrangiano aumentado. O termo ρ·diag(JᵀJ) ajuda em uns problemas e atrapalha em outros (OPTCTRL6 piorou).
 6. **[ABERTO]** Fundir os kernels pequenos do produto (`face_scatter` com `update_p`, `gather_axpy` com `dots1`) ou usar grafos HIP, para reduzir a latência de ~50 µs por iteração do CG.
-7. Próximo cenário da proposta: **secante estruturada** (`truehp = .false.`, `applyhapp`), reaproveitando o J já na GPU.
+7. **[ABERTO, para o orientador]** Levar mais coisa para a GPU? A divisão do tempo (§6) mostra que só compensaria o **Newton-KKT** (MA57, ~45%): fatoração esparsa em GPU, como o cuDSS (só NVIDIA; no AMD não sei **[NÃO VERIFICADO]**), muda o algoritmo de referência. As **avaliações** (~20%) só iriam para a GPU sem o CUTEst (modelagem em GPU). A lógica do Gencan (≤ 8%) não compensa. Tudo isso muda o escopo da proposta.
+8. Próximo cenário da proposta: **secante estruturada** (`truehp = .false.`, `applyhapp`), reaproveitando o J já na GPU.
 
 #### Documentação e changelog (redução da dívida cognitiva)
 

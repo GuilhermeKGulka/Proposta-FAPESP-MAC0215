@@ -98,7 +98,15 @@ module memev
   public :: memevini,memevend,memevscale,memevalf,memevalg,memevalc,memevalj, &
        memevinib,memevendb,memevbackup,memevrestore,memeviniconstr,memevendconstr, &
        memevscaleconstr
-  
+
+#ifdef GENCAN_TIMING
+  ! algencan-cg-gpu: contadores da medicao (tempo de parede, s). tm_teval e
+  ! acumulado pelo driver (todas as avaliacoes f, g, c, J, H_L); tm_tnkkt e
+  ! tm_teval_nk pelo algencan (tempo das chamadas ao Newton-KKT e, dentro
+  ! delas, o das avaliacoes). Zerados no inicio do algencan.
+  real(kind=8), public :: tm_teval = 0.0d0, tm_tnkkt = 0.0d0, tm_teval_nk = 0.0d0
+#endif
+
 contains
   
   ! *****************************************************************

@@ -1,0 +1,31 @@
+===== RDW2D52F  (11/12 07:10)
+   gpu: ok           4.542 s
+   cpu: ok           4.523 s
+===== ROSEPETAL  (11/12 07:10)
+   gpu: ok          45.116 s
+   cpu: ok          44.711 s
+===== A2ESSNDL  (11/12 07:12)
+   gpu: ok           3.119 s
+   cpu: ok           2.993 s
+===== AUG3DQP  (11/12 07:12)
+   gpu: ok           6.661 s
+   cpu: ok           7.365 s
+===== HIER163A  (11/12 07:12)
+   gpu: ok          14.464 s
+   cpu: ok          15.947 s
+===== OSORIO  (11/12 07:12)
+   gpu: ok           0.807 s
+   cpu: ok           0.639 s
+===== TRO41X9  (11/12 07:12)
+   gpu: ok           2.978 s
+   cpu: ok           1.621 s
+===== EIGENC2  (11/12 07:13)
+   gpu: ok          11.675 s
+   cpu: ok          36.144 s
+===== CBS  (11/12 07:13)
+   gpu: ok           2.932 s
+   cpu: ok           3.382 s
+===== SYNPOP24  (11/12 07:13)
+   gpu: ok          14.329 s
+   cpu: ok           5.586 s
+run-medicao: fim de lista_divisao_tempo.txt (11/12 07:14)
