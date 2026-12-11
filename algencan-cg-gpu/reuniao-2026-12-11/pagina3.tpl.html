@@ -68,7 +68,7 @@ summary{cursor:pointer;font-weight:600}
   <h1>Sem montar JᵀJ, o Algencan com CG na GPU passa a ganhar do Algencan em parte dos problemas difíceis</h1>
   <div class="meta"><span>Reunião de 11/12/2026</span><span>AMD RX 9070 XT · Ryzen 9 7900</span><span>CUTEst, lista da <code>table-nlp.txt</code></span><span>gerada em {{AGORA}}</span></div>
   <p class="status"><b>Rodadas pausadas em 11/12 às 05:54.</b> A GPU rodou {{JFEITOS}} de {{JTOTAL}} problemas (todos com Algencan ≥ 0,1 s), do mais pesado para o mais leve, com limite de 120 s, até os problemas em que o Algencan leva {{JREFMIN}} s. A CPU, com o mesmo algoritmo e em paralelo, rodou {{CFEITOS}}. Depois disso, o código passou a ter uma versão só: Newton-KKT sempre ligado e JᵀJ nunca montado (alvos <code>algencan_gpu</code> e <code>algencan_cpu</code>).</p>
-  <nav class="nav"><a href="#principal">Comparação principal</a><a href="#gpucpu">GPU × CPU</a><a href="#implementacao">Implementação</a><a href="#mudanca">O que mudou</a><a href="#validacao">Validação</a><a href="#antes">Por que era lento</a><a href="#analise">Análise</a><a href="#secundario">Sem aceleração</a><a href="#pauta">Pauta</a></nav>
+  <nav class="nav"><a href="#principal">Comparação principal</a><a href="#gpucpu">GPU × CPU</a><a href="#divisao">Para onde vai o tempo</a><a href="#implementacao">Implementação</a><a href="#mudanca">O que mudou</a><a href="#validacao">Validação</a><a href="#antes">Por que era lento</a><a href="#analise">Análise</a><a href="#secundario">Sem aceleração</a><a href="#pauta">Pauta</a></nav>
 </header>
 
 <section>
@@ -106,6 +106,28 @@ summary{cursor:pointer;font-weight:600}
   <h2>GPU × CPU no mesmo algoritmo</h2>
   <p>Os dois rodam o Algencan com Newton-KKT e o produto sem montar, e o CG roda na GPU ou na CPU. Até agora, em {{GCN}} problemas com KKT nos dois, a GPU foi mais rápida em {{GCG}}, com ganho mediano de {{GCMED}}× (média geométrica {{GCGEO}}×). A CPU terminou e a GPU estourou em {{SOCPU}} problemas, e o contrário aconteceu em {{SOGPU}}.</p>
   <p class="note">Pela validação de ontem, sem aceleração, a CPU é mais rápida nos problemas pequenos (HUESTIS: 0,05 s × 0,25 s), porque a GPU tem um custo fixo de ~0,2 s por execução e ~50 µs por iteração do CG. A GPU ganha quando cada produto tem trabalho suficiente (DEGTRIDL: 13 s × 114 s).</p>
+</section>
+
+<section id="divisao">
+  <h2>Para onde vai o tempo</h2>
+  <p>Fora do CG, a GPU gasta em mediana 62% do tempo. Para saber com o quê, medi em {{NDIV}} problemas o tempo das avaliações do problema (CUTEst) e o da aceleração Newton-KKT (fatoração MA57, na CPU, igual à do Algencan original). O CG cobre do 0% ao 70% do tempo nesses problemas.</p>
+  <h3>Soma dos {{NDIV}} problemas</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Modo (onde roda o CG)</th><th>Tempo somado (s)</th><th>Avaliações</th><th>Newton-KKT (MA57)</th><th>CG</th><th>Prep. da Hessiana</th><th>Resto do Gencan e do Algencan</th></tr></thead>
+    <tbody>{{TDIVSOMA}}</tbody>
+  </table></div>
+  <h3>Por problema, com o CG na GPU (maior parte em destaque)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Problema</th><th>GPU (s)</th><th>CPU (s)</th><th>Iter. internas GPU / CPU</th><th>Avaliações</th><th>Newton-KKT</th><th>CG</th><th>Prep.</th><th>Resto</th></tr></thead>
+    <tbody>{{TDIV}}</tbody>
+  </table></div>
+  <ul>
+    <li><b>O resto do Gencan</b> (projeções, passo espectral, busca linear, extrapolação, pré-condicionador) fica entre 0% e 8%. Levá-lo para a GPU não traria ganho.</li>
+    <li><b>O maior bloco é a fatoração MA57 do Newton-KKT,</b> na CPU, que domina em metade dos problemas. Levá-la para a GPU exigiria um fatorador esparso de GPU (cuDSS, só NVIDIA; no AMD não verificado) e mudaria o algoritmo de referência.</li>
+    <li><b>As avaliações</b> ficam em ~20% na soma (46% em ROSEPETAL). Só iriam para a GPU sem o CUTEst, com os problemas reescritos num formato de modelagem para GPU.</li>
+    <li><b>Onde o CG domina, a GPU ganha</b> (EIGENC2: 3×), exceto quando a trajetória muda e a GPU faz mais iterações (SYNPOP24, TRO41X9).</li>
+  </ul>
+  <p class="note">Tempos de parede de uma execução, nesta máquina (rodada <code>resultados/rodadas/2026-12-11_divisao-tempo</code>). "Newton-KKT" exclui as avaliações feitas dentro dele, que entram em "Avaliações". "Resto" é o que sobra do tempo da chamada ao Algencan.</p>
 </section>
 
 <section id="implementacao">

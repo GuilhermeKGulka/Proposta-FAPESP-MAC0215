@@ -61,6 +61,38 @@ def linha(D, p, cols):
     return f"<tr><td>{p}</td>" + "".join(cols) + "</tr>"
 
 
+PARTES = [("aval", "Avaliações"), ("nkkt", "Newton-KKT (MA57)"), ("cg", "CG"),
+          ("prep", "Prep. da Hessiana"), ("resto", "Resto")]
+
+
+def divisao_tempo():
+    """Tabelas da divisao do t_solve (rodada 2026-12-11_divisao-tempo):
+    por problema (GPU, com o tempo da CPU ao lado) e a soma por modo."""
+    arq = AQUI.parent / "resultados" / "rodadas" / "2026-12-11_divisao-tempo" / "resultados.csv"
+    d = pd.read_csv(arq)
+    d = d[d.status == "ok"].copy()
+    d["aval"] = d.t_eval
+    d["nkkt"] = d.t_nkkt - d.t_eval_nk
+    d["cg"] = d.t_cg
+    d["prep"] = d.t_prep
+    d["resto"] = d.t_solve - d.aval - d.nkkt - d.cg - d.prep
+    g = d[d.modo == "gpu"].set_index("problema")
+    c = d[d.modo == "cpu"].set_index("problema")
+    pct = lambda x, k: f"{100 * x[k] / x.t_solve:.0f}%"
+    linhas = []
+    for p, x in g.iterrows():
+        maior = max((k for k, _ in PARTES), key=lambda k: x[k])
+        cels = "".join(f'<td{" class=\"down\"" if k == maior else ""}>{pct(x, k)}</td>' for k, _ in PARTES)
+        linhas.append(f"<tr><td>{p}</td><td>{num(x.t_solve)}</td><td>{num(c.at[p, 't_solve'])}</td>"
+                      f"<td>{int(x.totiter)} / {int(c.at[p, 'totiter'])}</td>{cels}</tr>")
+    soma = []
+    for nome, x in (("GPU", g), ("CPU", c)):
+        tot = x[[k for k, _ in PARTES]].sum() / x.t_solve.sum()
+        soma.append(f"<tr><td>{nome}</td><td>{num(x.t_solve.sum(), 1)}</td>"
+                    + "".join(f"<td>{100 * tot[k]:.0f}%</td>" for k, _ in PARTES) + "</tr>")
+    return "".join(linhas), "".join(soma), len(g)
+
+
 def main():
     D = carrega()
     lista = [l.split()[0] for l in (AQUI.parent / "lista_newtkkt.txt").read_text().splitlines() if l.strip()]
@@ -141,7 +173,10 @@ def main():
     fora = [p for p in D.index if p not in lista]
     fora1 = D.loc[fora][D.loc[fora].ref_t >= MIN_SEC]
 
+    tdiv, tdivsoma, ndiv = divisao_tempo()
+
     V = dict(
+        TDIV=tdiv, TDIVSOMA=tdivsoma, NDIV=ndiv,
         AGORA=datetime.datetime.now().strftime("%d/%m %H:%M"),
         FEITOS=feitos, TOTAL=total, REFMAX=num(ref_max_feito),
         NAMB=len(amb01), GANHA=ganha01, GEO=num(geo01, 1), MED=num(float(r01.median()) if len(r01) else np.nan, 1),
@@ -169,7 +204,7 @@ def main():
     for k, v in V.items():
         tpl = tpl.replace("{{" + k + "}}", str(v))
     (AQUI / "index.html").write_text(tpl)
-    print({k: v for k, v in V.items() if not (k.startswith("T") and len(k) <= 3)})
+    print({k: v for k, v in V.items() if not k.startswith("T") or k not in ("T1", "T2", "T3", "TEX", "TV", "TDIV", "TDIVSOMA")})
 
 
 if __name__ == "__main__":
