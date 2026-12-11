@@ -89,4 +89,42 @@
 | TABLE8 | igual à tabela | 3 | 0,05 | 0,29 |
 | ORTHRGDS | difere em 1e-10 (outra BLAS) | 10 | 0,40 | 0,73 |
 
+## 2026-12-10/11 — Newton-KKT (`ALGENCAN_NEWTKKT`) e `JᵀJ` sem montar (`ALGENCAN_JTJV`)
+
+- **`ALGENCAN_NEWTKKT` (alvo `algencan_gpunk`):**
+  - um `lss` com MA57 em nível de módulo (`lssnw`), usado só no passo Newton-KKT, que chama o `newtkktb` como no original;
+  - o subproblema continua no CG;
+  - HS10: `f`, `istop` e as iterações externas e internas idênticos ao `algencan_ma57`.
+- **`ALGENCAN_JTJV` (alvos `algencan_cpujv`, `algencan_gpujv` e `algencan_gpunkjv`):**
+  - o `evalhal` não monta mais `H_L + ρJᵀJ`. Ele devolve só `H_L` e passa ao `lssit` o `J` escalado das restrições ativas, linha a linha e sem buracos, junto com `ρ` e `compressed = .false.`. É o modo não comprimido do `lssit` de referência: `computetruehv` faz `H v + ρ Σ (aⱼᵀv) aⱼ`, e o `comphpre` soma `ρ diag(JᵀJ)` ao pré-condicionador;
+  - o `compressed = .false.` vem depois do `compressed = .true.` que o `gencan` faz antes de chamar o `evalh`, então o `gencan.f90` não muda;
+  - o `lssit` é iniciado com `jnnzmax`, `m` e `p`. O `aldata` ganha um ponteiro para ele;
+  - a fase de viabilidade (`feasgencan.f90`, `evalhsqf`) segue o mesmo caminho: a Hessiana de ½‖c‖² vira `Σ cⱼ ∇²cⱼ` mais o J não escalado no `lssit`, com ρ = 1. O `feas_type` ganha um ponteiro para o `lssit`, que só é usado se o `lssit` tiver o mesmo `m + p`;
+  - no driver, `hlnnzmax = nnz(H_L)`;
+  - a primeira versão (03:05) ainda montava `JᵀJ` no `evalhsqf`, e 5 problemas abortaram com `ierr = -97` (CONT6-QQ, DITTERT, TRO41X9, A2NNDNIL, NET4). Depois da correção, DITTERT e TRO41X9 terminam com `istop 6`, `ierr 0`. As 5 linhas foram retiradas do `amd-gpunkjv.csv`, e esses problemas foram refeitos.
+- **Por quê:** no HUESTIS, o `gprof` (build CPU) mostrou `collapse` 34%, `evalhal` 19% e `removenull` 18%: cerca de 70% do tempo era montar `JᵀJ`. A forma explícita (`nmin = huge`) foi o atalho da integração de 08/12.
+- **Efeito colateral:** com `m + p > 0`, o pré-condicionador passa a ter `ρ diag(JᵀJ)`. No modo comprimido o `pdiag` era zero, e o pré-condicionador era só a correção espectral mais a BFGS. Por isso as iterações mudam em relação a `algencan_cpu`/`algencan_gpu`. Exemplos: DEGTRIDL fica mais rápido; OPTCTRL6 piora (34 s → 107 s na CPU).
+- **Validação, CPU-jv contra GPU-jv (`resultados/validacao-jv.csv`, sem Newton-KKT):**
+  - nos 13 problemas pequenos da `validacao.txt` que rodaram, iterações externas e internas idênticas, exceto PRIMAL2 e HYDROELM, que já divergiam por arredondamento;
+  - no regime denso:
+
+| Problema | Externas / internas CPU-jv | Externas / internas GPU-jv | `f` | CPU-jv (s) | GPU-jv (s) | GPU sem jv (s) | Algencan (s) |
+|---|---|---|---|---|---|---|---|
+| HUESTIS | 22 / 53 | 22 / 53 | 4e-15 rel. | 0,05 | 0,25 | 11,3 | 1,30 |
+| HUES-MOD | 22 / 38 | 22 / 38 | 7e-16 rel. | 0,05 | 0,25 | 10,0 | 1,01 |
+| GILBERT | 23 / 82 | 23 / 82 | idêntico | 0,08 | 0,31 | 13,0 | 1,41 |
+| SOSQP2 | 13 / 222 | 13 / 222 | 1e-14 rel. | 0,29 | 0,57 | 63,4 | 1,04 |
+| PORTSQP | 21 / 55 | 21 / 55 | idêntico | 0,81 | 1,00 | `JᵀJ` não cabia | 4,17 |
+| JANNSON3 | 5 / 9 | 5 / 8 | 5e-13 rel. | 0,10 | 0,27 | `JᵀJ` não cabia | 0,43 |
+| DEGTRIDL | 12 / 46 | 14 / 39 | 6e-9 rel. | 114 | 13,0 | `JᵀJ` não cabia | 0,61 |
+| CHARDIS1 | 2 / 11 | 2 / 11 | ~0 nos dois | 7,3 | 7,6 | 10,3 | 1,33 |
+| C-RELOAD | 15 / 201 | 14 / 923 | outro ponto (−1,0144 / −1,0188) | 0,21 | 6,6 | 7,3 | 1,38 |
+| OPTCTRL6 | 11 / 227 | 11 / 227 | 7e-10 rel. | 107 | 59 | 30,2 | 0,24 |
+| ORTHRGDS | 15 / 63 | 15 / 64 | 3e-15 rel. | 7,9 | 4,2 | 0,29 | 0,30 |
+| DTOC1NC | 4 / 34 | 4 / 34 | 6e-15 rel. | 0,42 | 0,45 | 0,28 | 0,35 |
+
+  - Todos terminam com `istop 0`.
+  - Os tempos de CPU-jv, GPU-jv e GPU sem jv não usam Newton-KKT. O Algencan usa.
+  - **[NÃO VERIFICADO]** se as divergências de C-RELOAD, DEGTRIDL e JANNSON3 são arredondamento. Falta o controle de somas invertidas.
+
 O tempo local é o de parede, nesta máquina. O da tabela é tempo de CPU, medido em outra máquina.

@@ -251,6 +251,11 @@ program algencama
 #ifdef ALGENCAN_REF
   hlnnzmax = huge( 1 )
 #endif
+#ifdef ALGENCAN_JTJV
+  ! J^T J nao e montado: a Hessiana guardada e so H_L [ABERTO: a fase de
+  ! viabilidade (feasgencan) ainda monta J^T J e pode nao caber aqui]
+  hlnnzmax = max( nnzh, 1 )
+#endif
 
   write(*,*) 'algencan-cg-gpu: nnz(H_L) = ',nnzh,' estimate with J^T J = ',hlest,' hlnnzmax = ',hlnnzmax
 

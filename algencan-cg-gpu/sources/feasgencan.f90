@@ -77,6 +77,10 @@ module bmfeasgencan
      logical, dimension(:), pointer :: workl
      real(kind=8), dimension(:), pointer :: workr
      type(memev_type), pointer :: memev
+#ifdef ALGENCAN_JTJV
+     ! algencan-cg-gpu: lssit do subproblema (J^T J sem montar, ver evalhsqf)
+     type(lssit_type), pointer :: lssit => null()
+#endif
   end type feas_type
   
   private
@@ -162,7 +166,11 @@ contains
     real(kind=8), intent(in) :: epsfeas
     real(kind=8), intent(out) :: nsqfpsupn,sqf
     type(memev_type), intent(inout), target :: memev
+#ifdef ALGENCAN_JTJV
+    type(lssit_type), intent(inout), target :: lssit
+#else
     type(lssit_type), intent(inout) :: lssit
+#endif
 
     ! ARRAY ARGUMENTS
     real(kind=8), intent(inout) :: x(n)
@@ -181,7 +189,10 @@ contains
     feas%workr => workr(1:m+p)
     feas%workl => workl(1:m+p)
     feas%memev => memev
-    
+#ifdef ALGENCAN_JTJV
+    if ( lssit%m + lssit%p .eq. m + p ) feas%lssit => lssit
+#endif
+
     hfixstr = .false.
     epsopt = 0.0d0
     ftarget = 0.0d0
@@ -267,7 +278,11 @@ contains
     real(kind=8), intent(in) :: epsfeas
     real(kind=8), intent(out) :: nsqfpsupn,sqf
     type(memev_type), intent(inout), target :: memev
+#ifdef ALGENCAN_JTJV
+    type(lssit_type), intent(inout), target :: lssit
+#else
     type(lssit_type), intent(inout) :: lssit
+#endif
 
     ! ARRAY ARGUMENTS
     logical, intent(in) :: lind(n),uind(n)
@@ -288,7 +303,10 @@ contains
     feas%workr => workr(1:m+p)
     feas%workl => workl(1:m+p)
     feas%memev => memev
-    
+#ifdef ALGENCAN_JTJV
+    if ( lssit%m + lssit%p .eq. m + p ) feas%lssit => lssit
+#endif
+
     hfixstr = .false.
     epsopt = 0.0d0
     ftarget = 0.0d0
@@ -501,8 +519,41 @@ contains
           
     feas%workl(1:m+p) = feas%workr(1:m+p) .ne. 0.0d0
 
+#ifdef ALGENCAN_JTJV
+    ! algencan-cg-gpu: como no evalhal, J^T J nao e montado; a Hessiana de
+    ! (1/2)||c||^2 e Sum c_j Hc_j (acima) + J^T J, com o J (nao escalado,
+    ! como no laco original abaixo) no lssit, em modo nao comprimido, rho = 1
+    if ( associated( feas%lssit ) ) then
+       if ( any( feas%workl(1:m+p) ) ) then
+          call memevalj(n,x,m,p,feas%workl,ierr,memev)
+          if ( ierr .ne. 0 ) return
+       end if
+
+       associate ( ls => feas%lssit )
+         ls%compressed = .false.
+         ls%rho = 1.0d0
+         k = 0
+         do j = 1,m + p
+            ls%jsta(j) = k + 1
+            ls%jlen(j) = 0
+            ls%constrin(j) = feas%workl(j)
+            if ( feas%workl(j) ) then
+               a = memev%jsta(j)
+               b = a + memev%jlen(j) - 1
+               ls%jlen(j) = memev%jlen(j)
+               ls%jvar(k+1:k+memev%jlen(j)) = memev%jvar(a:b)
+               ls%jval(k+1:k+memev%jlen(j)) = memev%jval(a:b)
+               k = k + memev%jlen(j)
+            end if
+         end do
+         ls%jne = k
+       end associate
+       return
+    end if
+#endif
+
     if ( any( feas%workl(1:m+p) ) ) then
-       
+
        call memevalj(n,x,m,p,feas%workl,ierr,memev)
        if ( ierr .ne. 0 ) return
 
