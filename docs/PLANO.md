@@ -8,6 +8,9 @@
 > - O Algencan-GPU tem **uma versão só** (§5.15): Newton-KKT do original (MA57, HSL obrigatória) e o subproblema no Gencan-CG com `JᵀJ` nunca montado (`H_L v + ρJᵀ(Jv)`). A descrição está em `docs/ALGENCAN_GPU.md`.
 > - As rodadas `gnj` (GPU, 155 de 376) e `cnj` (CPU, 95 de 376) foram pausadas a pedido em 11/12 às 05:54 e arquivadas em `algencan-cg-gpu/resultados/rodadas/` (§6).
 > - Pendências em §7.7.
+> - **Reunião de 11/12:** o Algencan-CG passa a ser testado **sem a aceleração Newton-KKT** (`-DALGENCAN_ACEL=OFF`), na CPU e na GPU.
+>   - O pré-condicionador sem o termo ρ·diag(JᵀJ) (`-DPRECOND=semdiag`) foi o melhor em 32 problemas (§7.7, item 5).
+>   - O material para o orientador está em `docs/orientador/`.
 >
 > **Estado anterior (09/12/2026), mantido como registro:**
 > **Estado em 09/12/2026:**
@@ -544,9 +547,13 @@ Pendências:
 2. **[ABERTO] Retomar as rodadas pausadas** com os alvos novos (`MODOS="gpu cpu"`, que são os mesmos algoritmos de `gnj`/`cnj`): faltam 221 problemas na GPU e 281 na CPU da `lista_gpunkjv.txt`. Também falta decidir o limite para os mais pesados, em que 120 s não decide a comparação.
 3. **[NÃO VERIFICADO]** Controle de somas invertidas nas divergências CPU × GPU: C-RELOAD, DEGTRIDL, JANNSON3, BRITGAS.
 4. **[ABERTO]** Escolha automática CPU/GPU por tamanho (`usegpu`, PLANO §7.5). Abaixo de ~10⁵ entradas por produto, a CPU ganha.
-5. **[ABERTO, prioridade]** O termo ρ·diag(JᵀJ) no pré-condicionador (modo não comprimido) causa regressões. Dos 45 estouros da `gnj` com Algencan < 120 s, 40 já eram lentos na GPU de 08/12 e 5 são novos (EG3, LUKVLI5, METHANOL, LCH, LUKVLI17).
-   - Controle em 11/12: cópia dos fontes com `pdiag = 0` no `comphpre`, build com `-DGENCAN_DIR=<copia>`. O EG3 chegou a KKT em 17 s e o LUKVLI5 em 3,9 s (antes, mais de 120 s). O METHANOL continua acima de 120 s, por outra causa.
-   - Falta medir o efeito nos 376 problemas e decidir com o orientador. Como o termo é do `lssit` de referência, mudá-lo altera o Gencan.
+5. **[ABERTO, com o orientador]** O termo ρ·diag(JᵀJ) no pré-condicionador (modo não comprimido) causa regressões.
+   - **Origem:** dos 45 estouros da `gnj` com Algencan < 120 s, 40 já eram lentos na GPU de 08/12 e 5 são novos (EG3, LUKVLI5, METHANOL, LCH, LUKVLI17).
+   - **Reunião de 11/12:** decidido testar o Algencan **sem aceleração**, na CPU e na GPU.
+   - **Comparação em 32 problemas, sem aceleração** (`rodadas/2026-12-11_precond-sem-acel`, opções `-DALGENCAN_ACEL=OFF -DPRECOND=ref|semdiag|nenhum`):
+     - a `semdiag` não tem estouros, chega a mais KKT (CPU 21, GPU 23) e reduz o tempo somado em 41% na CPU e 56% na GPU (média geométrica 0,80 e 0,76);
+     - a `nenhum` é pior que as duas.
+   - **Para o orientador:** instruções, patches sobre o Algencan 4.0.0 e o Gencan-CG originais, `compila.sh` e os resultados em `docs/orientador/` (`PRECOND.md`). A decisão de mudar o `comphpre` é dele.
 6. **[ABERTO]** Pré-condicionador com ρ grande. É o limite estrutural do CG dentro do Lagrangiano aumentado. O termo ρ·diag(JᵀJ) ajuda em uns problemas e atrapalha em outros (OPTCTRL6 piorou).
 6. **[ABERTO]** Fundir os kernels pequenos do produto (`face_scatter` com `update_p`, `gather_axpy` com `dots1`) ou usar grafos HIP, para reduzir a latência de ~50 µs por iteração do CG.
 7. **[ABERTO, para o orientador]** Levar mais coisa para a GPU? A divisão do tempo (§6) mostra que só compensaria o **Newton-KKT** (MA57, ~45%): fatoração esparsa em GPU, como o cuDSS (só NVIDIA; no AMD não sei **[NÃO VERIFICADO]**), muda o algoritmo de referência. As **avaliações** (~20%) só iriam para a GPU sem o CUTEst (modelagem em GPU). A lógica do Gencan (≤ 8%) não compensa. Tudo isso muda o escopo da proposta.

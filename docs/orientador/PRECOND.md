@@ -12,6 +12,7 @@ A questão é se o termo ρ·diag(JᵀJ) do `comphpre` deve ou não entrar no pr
 | `precond.patch` | As variantes do pré-condicionador no `lssit.f90` do Gencan-CG de referência (`gencan-cg-standalone/sources/`), com `patch -p1` dentro desse diretório. |
 | `compila.sh` | Copia os fontes originais, aplica os dois patches e compila um executável para um problema CUTEst, só CPU, sem HIP e sem CMake. |
 | `codigos-base.tar.gz` | Os dois códigos originais sobre os quais os patches se aplicam, exatamente como os usamos: `algencan-4.0.0/` (Algencan 4.0.0) e `gencan-cg-standalone/` (Gencan com CG). Sem a HSL, que tem licença própria (só o `Makefile` e o `README.hsl` originais de `sources/hsl/`), e sem objetos compilados. Os dois patches aplicam-se limpos sobre ele. |
+| `resultados.md` | Tabelas completas da comparação (seção 6). |
 | `PRECOND.md` | Este documento. |
 
 Os patches só acrescentam código. Sem macros, o comportamento é o do Algencan 4.0.0 com o Gencan-CG de referência e com a aceleração Newton-KKT. As macros são:
@@ -76,7 +77,54 @@ cd trab_EG3 && ulimit -s unlimited && ./algencan_cg | tail -30
 
 ## 6. Resultados
 
-RESULTADOS_AQUI
+Rodada de 11/12/2026 com 32 problemas CUTEst e as três variantes, sem aceleração.
+
+- **Como foi feita:**
+  - na CPU e na GPU (o produto e o CG na GPU, o `comphpre` sempre na CPU), uma execução de cada;
+  - tudo em sequência, com limite de 300 s de parede;
+  - máquina: Ryzen 9 7900 e Radeon RX 9070 XT.
+- **Escolha dos problemas:** todos têm restrições. Vêm de rodadas anteriores sem aceleração, cobrindo nnz de 10³ a 5·10⁷, e incluem os problemas que pioraram.
+- **Tabelas completas** (tempo, iterações internas e do CG): `resultados.md`.
+
+**Status de término.** Contagem dos 32 problemas por variante: em quantos o Algencan termina com KKT (`istop` 0 ou 1), sem KKT ou por estouro do limite.
+
+| Modo | Variante | KKT | sem KKT | estouro | tempo somado nos 18 em que as três chegam a KKT |
+|---|---|---|---|---|---|
+| CPU | `ref` | 21 | 9 | 2 | 356 s |
+| CPU | `semdiag` | 21 | 11 | **0** | **209 s** |
+| CPU | `nenhum` | 19 | 10 | 3 | 227 s |
+| GPU | `ref` | 19 | 10 | 3 | 279 s |
+| GPU | `semdiag` | **23** | 9 | **0** | **124 s** |
+| GPU | `nenhum` | 20 | 10 | 2 | 417 s |
+
+**Tempo contra a `ref`.** Só nos problemas em que a variante e a `ref` chegam a KKT. A média geométrica é de t/t_ref.
+
+| Modo | Variante | problemas | mais rápida que a `ref` | média geométrica |
+|---|---|---|---|---|
+| CPU | `semdiag` | 20 | 10 | 0,80 |
+| CPU | `nenhum` | 18 | 12 | 0,88 |
+| GPU | `semdiag` | 19 | 12 | 0,76 |
+| GPU | `nenhum` | 18 | 13 | 1,05 |
+
+**Leitura:**
+
+- **Tirar o termo (`semdiag`) é a melhor das três na soma.** É a única variante sem nenhum estouro, nos dois modos, e reduz o tempo somado em 40% na CPU e 55% na GPU. Os ganhos grandes estão nos casos com ρ grande:
+
+  | Problema | `ref` (CPU) | `semdiag` (CPU) | Observação |
+  |---|---|---|---|
+  | EG3 | 97 s | 0,7 s | |
+  | LUKVLI5 | 253 s | 2,1 s | sem KKT nas duas |
+  | EIGENC2 | 33 s | 6,5 s | |
+  | POLYGON | 16 s | 5,9 s | |
+  | LIPPERT2 | 106 s | 44 s | sem KKT nas duas |
+  | OPTCTRL6 | 105 s | 59 s | sem KKT nas duas |
+  | CATENARY | estouro | 27 s | |
+  | LCH | estouro | 2,5 s | |
+
+- **O termo ajuda em alguns problemas.** STCQP1 (2,2 × 8,9 s na CPU), A5NSDSDM (0,34 × 0,76 s), ACOPR57 e NET3 (sem KKT em todas as variantes) e CHARDIS1 na CPU (1,1 × 10 s). Neste último, a GPU com `semdiag` leva 0,66 s, ou seja, é uma trajetória sensível, não um efeito sistemático.
+- **Sem pré-condicionador (`nenhum`) é pior que as duas.** Tem estouros (NET3, LUKVLI17, DEGTRIDL), não chega a KKT no ZIGZAG e, na GPU, leva 218 s no C-RELOAD. O pré-condicionador ajuda; o problema está no termo diag(ρJᵀJ).
+- **CPU e GPU contam a mesma história:** as iterações de cada variante são parecidas nos dois modos. As diferenças entre execuções da GPU não mudam a conclusão.
+- **Problemas que terminam sem KKT em todas as variantes** (HIMMELBJ, NCVXQP1, TABLE3 e outros) também terminam assim nas rodadas anteriores sem aceleração. São difíceis para o Lagrangiano aumentado puro com CG, independentemente do pré-condicionador.
 
 ## 7. O que pedimos para analisar
 

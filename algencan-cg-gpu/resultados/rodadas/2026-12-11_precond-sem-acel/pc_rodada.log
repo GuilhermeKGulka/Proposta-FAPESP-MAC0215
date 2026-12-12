@@ -1,0 +1,384 @@
+===== AUG3DQP  (11/12 09:35)
+   gpu: ok           0.841 s
+   cpu: ok           1.278 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:35)
+===== AUG3DQP  (11/12 09:35)
+   gpu: ok           0.754 s
+   cpu: ok           1.339 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:36)
+===== AUG3DQP  (11/12 09:36)
+   gpu: ok           0.737 s
+   cpu: ok           1.188 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:36)
+===== HIER163A  (11/12 09:36)
+   gpu: ok           2.835 s
+   cpu: ok           5.249 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:36)
+===== HIER163A  (11/12 09:36)
+   gpu: ok           3.052 s
+   cpu: ok           6.593 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:36)
+===== HIER163A  (11/12 09:36)
+   gpu: ok           2.991 s
+   cpu: ok           6.181 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:36)
+===== LUKVLI5  (11/12 09:36)
+   gpu: ok         164.400 s
+   cpu: ok         253.492 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:43)
+===== LUKVLI5  (11/12 09:43)
+   gpu: ok           2.239 s
+   cpu: ok           2.180 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:43)
+===== LUKVLI5  (11/12 09:43)
+   gpu: ok           6.996 s
+   cpu: ok           4.106 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:43)
+===== AUG2DQP  (11/12 09:43)
+   gpu: ok           1.200 s
+   cpu: ok           3.568 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:44)
+===== AUG2DQP  (11/12 09:44)
+   gpu: ok           1.307 s
+   cpu: ok           4.160 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:44)
+===== AUG2DQP  (11/12 09:44)
+   gpu: ok           1.224 s
+   cpu: ok           3.715 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:44)
+===== SINROSNB  (11/12 09:44)
+   gpu: ok           6.436 s
+   cpu: ok           4.486 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:44)
+===== SINROSNB  (11/12 09:44)
+   gpu: ok           4.974 s
+   cpu: ok           1.170 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:44)
+===== SINROSNB  (11/12 09:44)
+   gpu: ok           3.883 s
+   cpu: ok           0.885 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:44)
+===== HIMMELBJ  (11/12 09:44)
+   gpu: ok          46.510 s
+   cpu: ok           2.125 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:45)
+===== HIMMELBJ  (11/12 09:45)
+   gpu: ok          24.816 s
+   cpu: ok           1.275 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:45)
+===== HIMMELBJ  (11/12 09:45)
+   gpu: ok          59.216 s
+   cpu: ok           2.427 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:46)
+===== NET3  (11/12 09:46)
+   gpu: ok          25.352 s
+   cpu: ok           1.623 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:47)
+===== NET3  (11/12 09:47)
+   gpu: ok          36.365 s
+   cpu: ok           3.413 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:48)
+===== NET3  (11/12 09:48)
+   gpu: timeout    300.100 s
+   cpu: timeout    300.002 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:58)
+===== ACOPR57  (11/12 09:58)
+   gpu: ok           8.596 s
+   cpu: ok           0.812 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:58)
+===== ACOPR57  (11/12 09:58)
+   gpu: ok          39.297 s
+   cpu: ok           3.831 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 09:58)
+===== ACOPR57  (11/12 09:58)
+   gpu: ok          83.075 s
+   cpu: ok           8.267 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:00)
+===== EG3  (11/12 10:00)
+   gpu: ok         129.908 s
+   cpu: ok          97.279 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:04)
+===== EG3  (11/12 10:04)
+   gpu: ok           3.867 s
+   cpu: ok           0.965 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:04)
+===== EG3  (11/12 10:04)
+   gpu: ok           5.533 s
+   cpu: ok           6.370 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:04)
+===== STCQP1  (11/12 10:04)
+   gpu: ok           1.569 s
+   cpu: ok           2.256 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:04)
+===== STCQP1  (11/12 10:04)
+   gpu: ok           3.467 s
+   cpu: ok           8.890 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:04)
+===== STCQP1  (11/12 10:04)
+   gpu: ok           3.215 s
+   cpu: ok           8.098 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:05)
+===== C-RELOAD  (11/12 10:05)
+   gpu: ok           6.629 s
+   cpu: ok           0.210 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:05)
+===== C-RELOAD  (11/12 10:05)
+   gpu: ok           9.561 s
+   cpu: ok           0.223 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:05)
+===== C-RELOAD  (11/12 10:05)
+   gpu: ok         218.430 s
+   cpu: ok           0.292 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:09)
+===== MINC44  (11/12 10:09)
+   gpu: ok           3.555 s
+   cpu: ok           1.896 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:09)
+===== MINC44  (11/12 10:09)
+   gpu: ok           3.868 s
+   cpu: ok           2.963 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:09)
+===== MINC44  (11/12 10:09)
+   gpu: ok           6.822 s
+   cpu: ok           2.287 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:09)
+===== GRIDNETC  (11/12 10:09)
+   gpu: ok           5.173 s
+   cpu: ok          10.913 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:09)
+===== GRIDNETC  (11/12 10:09)
+   gpu: ok           5.159 s
+   cpu: ok          11.077 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:09)
+===== GRIDNETC  (11/12 10:09)
+   gpu: ok           4.937 s
+   cpu: ok           9.752 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:10)
+===== A5NSDSDM  (11/12 10:10)
+   gpu: ok           0.552 s
+   cpu: ok           0.355 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:10)
+===== A5NSDSDM  (11/12 10:10)
+   gpu: ok           1.047 s
+   cpu: ok           0.774 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:10)
+===== A5NSDSDM  (11/12 10:10)
+   gpu: ok           1.039 s
+   cpu: ok           0.732 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:10)
+===== POLYGON  (11/12 10:10)
+   gpu: ok          24.682 s
+   cpu: ok          15.869 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:11)
+===== POLYGON  (11/12 10:11)
+   gpu: ok          13.409 s
+   cpu: ok           5.937 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:11)
+===== POLYGON  (11/12 10:11)
+   gpu: ok          14.452 s
+   cpu: ok           6.490 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:11)
+===== CHARDIS1  (11/12 10:11)
+   gpu: ok           7.147 s
+   cpu: ok           7.243 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:12)
+===== CHARDIS1  (11/12 10:12)
+   gpu: ok           6.693 s
+   cpu: ok          16.367 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:12)
+===== CHARDIS1  (11/12 10:12)
+   gpu: ok           7.096 s
+   cpu: ok          16.026 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:13)
+===== CATENARY  (11/12 10:13)
+   gpu: timeout    300.098 s
+   cpu: timeout    300.002 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:23)
+===== CATENARY  (11/12 10:23)
+   gpu: ok          31.728 s
+   cpu: ok          26.942 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:24)
+===== CATENARY  (11/12 10:24)
+   gpu: ok          38.641 s
+   cpu: ok          28.652 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:25)
+===== DTOC5  (11/12 10:25)
+   gpu: ok          15.563 s
+   cpu: ok          48.167 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:26)
+===== DTOC5  (11/12 10:26)
+   gpu: ok          13.928 s
+   cpu: ok          40.983 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:27)
+===== DTOC5  (11/12 10:27)
+   gpu: ok          12.841 s
+   cpu: ok          32.803 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:28)
+===== NCVXQP1  (11/12 10:28)
+   gpu: ok          11.682 s
+   cpu: ok          21.957 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:28)
+===== NCVXQP1  (11/12 10:28)
+   gpu: ok          21.684 s
+   cpu: ok          25.476 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:29)
+===== NCVXQP1  (11/12 10:29)
+   gpu: ok          13.523 s
+   cpu: ok          24.798 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:30)
+===== ZIGZAG  (11/12 10:30)
+   gpu: ok          36.039 s
+   cpu: ok          36.404 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:31)
+===== ZIGZAG  (11/12 10:31)
+   gpu: ok          36.850 s
+   cpu: ok          37.901 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:32)
+===== ZIGZAG  (11/12 10:32)
+   gpu: ok         184.833 s
+   cpu: ok         161.142 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:38)
+===== BTS4  (11/12 10:38)
+   gpu: ok           4.006 s
+   cpu: ok          47.241 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:39)
+===== BTS4  (11/12 10:39)
+   gpu: ok           3.984 s
+   cpu: ok          44.349 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:39)
+===== BTS4  (11/12 10:39)
+   gpu: ok           3.710 s
+   cpu: ok          40.831 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:40)
+===== LIPPERT2  (11/12 10:40)
+   gpu: ok          30.817 s
+   cpu: ok         107.522 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:43)
+===== LIPPERT2  (11/12 10:43)
+   gpu: ok           8.979 s
+   cpu: ok          45.407 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:43)
+===== LIPPERT2  (11/12 10:43)
+   gpu: ok         136.768 s
+   cpu: ok         203.011 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:49)
+===== CORKSCRW  (11/12 10:49)
+   gpu: ok          57.426 s
+   cpu: ok          83.284 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:52)
+===== CORKSCRW  (11/12 10:52)
+   gpu: ok          43.302 s
+   cpu: ok          64.374 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:53)
+===== CORKSCRW  (11/12 10:53)
+   gpu: ok          51.802 s
+   cpu: ok          82.737 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 10:56)
+===== LUKVLI17  (11/12 10:56)
+   gpu: timeout    300.071 s
+   cpu: ok         209.248 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:04)
+===== LUKVLI17  (11/12 11:04)
+   gpu: ok         181.196 s
+   cpu: ok         130.500 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:09)
+===== LUKVLI17  (11/12 11:09)
+   gpu: timeout    300.074 s
+   cpu: timeout    300.003 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:19)
+===== TABLE3  (11/12 11:19)
+   gpu: ok          29.036 s
+   cpu: ok          36.870 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:20)
+===== TABLE3  (11/12 11:20)
+   gpu: ok          28.179 s
+   cpu: ok          33.152 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:21)
+===== TABLE3  (11/12 11:21)
+   gpu: ok          34.497 s
+   cpu: ok          44.758 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:23)
+===== OPTCTRL6  (11/12 11:23)
+   gpu: ok          59.980 s
+   cpu: ok         105.203 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:26)
+===== OPTCTRL6  (11/12 11:26)
+   gpu: ok          33.526 s
+   cpu: ok          58.834 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:27)
+===== OPTCTRL6  (11/12 11:27)
+   gpu: ok         119.683 s
+   cpu: ok         231.316 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:33)
+===== READING7  (11/12 11:33)
+   gpu: ok           2.009 s
+   cpu: ok           2.788 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:33)
+===== READING7  (11/12 11:33)
+   gpu: ok           1.436 s
+   cpu: ok           2.115 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:33)
+===== READING7  (11/12 11:33)
+   gpu: ok           1.550 s
+   cpu: ok           2.457 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:33)
+===== CBS  (11/12 11:33)
+   gpu: ok           1.962 s
+   cpu: ok           3.033 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:33)
+===== CBS  (11/12 11:33)
+   gpu: ok           1.932 s
+   cpu: ok           3.082 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:33)
+===== CBS  (11/12 11:33)
+   gpu: ok           1.879 s
+   cpu: ok           2.342 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:33)
+===== LCH  (11/12 11:33)
+   gpu: timeout    300.095 s
+   cpu: timeout    300.003 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:43)
+===== LCH  (11/12 11:43)
+   gpu: ok           4.811 s
+   cpu: ok           2.534 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:44)
+===== LCH  (11/12 11:44)
+   gpu: ok          12.026 s
+   cpu: ok           6.265 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:44)
+===== DEGTRIDL  (11/12 11:44)
+   gpu: ok          12.423 s
+   cpu: ok         109.363 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:46)
+===== DEGTRIDL  (11/12 11:46)
+   gpu: ok          12.454 s
+   cpu: ok         107.514 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:48)
+===== DEGTRIDL  (11/12 11:48)
+   gpu: ok          84.355 s
+   cpu: timeout    300.007 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:54)
+===== EIGENC2  (11/12 11:54)
+   gpu: ok           7.035 s
+   cpu: ok          32.620 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:55)
+===== EIGENC2  (11/12 11:55)
+   gpu: ok           3.694 s
+   cpu: ok           6.498 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:55)
+===== EIGENC2  (11/12 11:55)
+   gpu: ok           5.299 s
+   cpu: ok          16.837 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:56)
+===== JANNSON4  (11/12 11:56)
+   gpu: ok           0.228 s
+   cpu: ok           0.053 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:56)
+===== JANNSON4  (11/12 11:56)
+   gpu: ok           0.233 s
+   cpu: ok           0.053 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:56)
+===== JANNSON4  (11/12 11:56)
+   gpu: ok           0.225 s
+   cpu: ok           0.050 s
+run-medicao: fim de /tmp/tmp.QXrUxt2ICP (11/12 11:56)

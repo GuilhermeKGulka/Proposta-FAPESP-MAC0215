@@ -27,6 +27,7 @@ Todas as rodadas foram feitas na máquina AMD: RX 9070 XT, Ryzen 9 7900, 30 GB, 
 | `rodadas/2026-12-11_gpu-nk-jv` | `gnj`: GPU-CG + Newton-KKT, JᵀJ sem montar | `algencan_gpunkjv` (`ALGENCAN_NEWTKKT` + `ALGENCAN_JTJV`) | `lista_gpunkjv.txt` (376, Algencan ≥ 0,1 s, decrescente) | 120 s | pausada em 11/12 05:54 (155 feitos, até Algencan ≈ 4 s) |
 | `rodadas/2026-12-11_cpu-jv-sem-acel` | `cpj`: CPU-CG, JᵀJ sem montar, sem Newton-KKT | `algencan_cpujv` (`ALGENCAN_JTJV`) | `lista_gpunkjv.txt` | 120 s | interrompida com 5 feitos e substituída pela `cnj` |
 | `rodadas/2026-12-11_cpu-nk-jv` | `cnj`: CPU-CG + Newton-KKT, JᵀJ sem montar (par de CPU da `gnj`) | `algencan_cpunkjv` (`ALGENCAN_NEWTKKT` + `ALGENCAN_JTJV`) | `lista_gpunkjv.txt` | 120 s | em paralelo com a `gnj`; pausada em 11/12 05:54 (95 feitos) |
+| `rodadas/2026-12-11_precond-sem-acel` | `pc_ref`/`pc_semdiag`/`pc_nenhum`: pré-condicionadores do CG, sem Newton-KKT, CPU e GPU | `algencan_cpu`/`algencan_gpu` com `-DALGENCAN_ACEL=OFF -DPRECOND=<v>` | `lista_precond.txt` (32) | 300 s | completa, em sequência (`comparacao.md`) |
 
 Desde 11/12, as macros `ALGENCAN_NEWTKKT` e `ALGENCAN_JTJV` não existem mais. A versão da `gnj` e da `cnj` é a única, e os alvos se chamam `algencan_gpu` e `algencan_cpu`. Os nomes nesta tabela são os da época de cada rodada.
 
