@@ -11,8 +11,13 @@ A questão é se o termo ρ·diag(JᵀJ) do `comphpre` deve ou não entrar no pr
 | `algencan-cg.patch` | Algencan 4.0.0 → Algencan com o Gencan-CG no subproblema. Aplica-se sobre `algencan-4.0.0/sources/` com `patch -p1`. Altera `algencan/algencan.f90`, `algencan/feasgencan.f90`, `algencan/memev.f90` e `interfaces/cutest/algencanma-forcutest.f90`. |
 | `precond.patch` | As variantes do pré-condicionador no `lssit.f90` do Gencan-CG de referência (`gencan-cg-standalone/sources/`), com `patch -p1` dentro desse diretório. |
 | `compila.sh` | Copia os fontes originais, aplica os dois patches e compila um executável para um problema CUTEst, só CPU, sem HIP e sem CMake. |
-| `codigos-base.tar.gz` | Os dois códigos originais sobre os quais os patches se aplicam, exatamente como os usamos: `algencan-4.0.0/` (Algencan 4.0.0) e `gencan-cg-standalone/` (Gencan com CG). Sem a HSL, que tem licença própria (só o `Makefile` e o `README.hsl` originais de `sources/hsl/`), e sem objetos compilados. Os dois patches aplicam-se limpos sobre ele. |
+| `codigos-base/` | Os dois códigos originais sobre os quais os patches se aplicam, exatamente como os usamos: `algencan-4.0.0/` (Algencan 4.0.0) e `gencan-cg-standalone/` (Gencan com CG). Sem a HSL, que tem licença própria (só o `Makefile` e o `README.hsl` originais de `sources/hsl/`), e sem objetos compilados. Os dois patches aplicam-se limpos sobre eles. |
+| `roda_cpu.sh` | Roda a lista inteira na CPU (seção 5). |
+| `compara.py` | Monta as tabelas e confere a rodada local contra a nossa (seção 5). |
+| `dados/` | A nossa rodada (CSVs, lista dos 32 problemas, ambiente). |
+| `codigo-gpu/` | O nosso código com CMake, CPU e GPU; só para a parte GPU (ver `LEIAME.md`). |
 | `resultados.md` | Tabelas completas da comparação (seção 6). |
+| `LEIAME.md` | Índice do pacote e passo a passo da reprodução. |
 | `PRECOND.md` | Este documento. |
 
 Os patches só acrescentam código. Sem macros, o comportamento é o do Algencan 4.0.0 com o Gencan-CG de referência e com a aceleração Newton-KKT. As macros são:
@@ -74,6 +79,16 @@ cd trab_EG3 && ulimit -s unlimited && ./algencan_cg | tail -30
 ```
 
 `PRECOND` aceita `ref`, `semdiag` ou `nenhum`, e `ACEL` aceita `ON` ou `OFF`. O resumo no fim da saída traz `istop`, `f`, as iterações externas e internas e o tempo de parede.
+
+Para rodar a lista inteira e conferir contra a nossa rodada:
+
+```bash
+export ALG GCG
+LIMITE=300 ./roda_cpu.sh dados/lista_precond.txt    # cpu.csv, retomavel
+python3 compara.py dados cpu.csv                     # tabelas e conferencia
+```
+
+A CPU é determinística: cada execução deve repetir a nossa, com o mesmo `istop`, as mesmas iterações e o mesmo `f` dentro de 1e-8. Conferimos isso com o próprio pacote em EG3, AUG3DQP e HIMMELBJ, e as 9 execuções saíram iguais. A parte GPU e seus cuidados estão no `LEIAME.md`.
 
 ## 6. Resultados
 
