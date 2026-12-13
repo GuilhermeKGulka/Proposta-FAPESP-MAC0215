@@ -50,9 +50,21 @@ Na primeira versão do Algencan-CG, que montava H_L + ρJᵀJ, não havia J no `
 
 Ao deixar de montar JᵀJ, alguns problemas ficaram muito mais lentos ou passaram a estourar o limite de tempo: EG3, LUKVLI5, LCH e LUKVLI17. Num controle, retirar só o termo diag(ρJᵀJ) os recuperou, exceto o LUKVLI17, que só voltou a convergir com diag(H_L) no pré-condicionador.
 
+**Origem do termo** (conferida no código e na literatura):
+- O termo está no `comphpre` do Gencan-CG de referência. Ele não agia nos usos anteriores, porque não havia J no `lssit`:
+  - no Gencan isolado, m = p = 0;
+  - na primeira versão do Algencan-CG, o `lssitini` recebia m = p = 0.
+- Ele passou a agir quando o J foi passado ao `lssit`.
+- O pré-condicionador é o H_P de Birgin & Martínez, COAP 39 (2008), §2, eqs. (6)–(7): D = Diag(ρJ_AᵀJ_A), σ_P = (y − Ds)ᵀs/sᵀs com piso de 10⁻¹⁰, e a correção BFGS. Nos experimentos desse artigo, os produtos são aproximados (quocientes incrementais ou quasi-Newton), sem a Hessiana verdadeira.
+- Os Algencan 2.2.1 e 3.1.1 usavam esse mesmo pré-condicionador **por padrão com a Hessiana verdadeira**:
+  - `hptype = 'TRUEHL'`/`'TRUEHP'` com `precond = 'QNCGNA'`/`'QNGN'`;
+  - `pdiag` vem do J guardado na avaliação do gradiente (3.1.1: `algencan.f90:123-137`, `happrox.f90:210-308`, `evalal.f90:164-169`);
+  - o SIOPT 18 (2008), §6, também descreve o uso de "Gencan with second derivatives and a CG-preconditioner".
+- Não encontramos experimento publicado, com a Hessiana verdadeira, comparando o CG com e sem o termo.
+
 ## 3. Hipóteses (não verificadas)
 
-- **H1: o termo foi pensado para o caso secante** (`truehp = .false.`), em que θ é a única estimativa de H_L. Com a Hessiana explícita, H_L está disponível, mas o pré-condicionador a ignora.
+- **H1: o termo foi pensado para o caso secante** (`truehp = .false.`), em que θ é a única estimativa de H_L. Com a Hessiana explícita, H_L está disponível, mas o pré-condicionador a ignora. **Revisão:** o termo nasceu no caso secante, mas o Algencan 2.x/3.x o usava também com a Hessiana verdadeira (seção 2). A pergunta deixa de ser "para que caso foi feito" e passa a ser "se ainda é a melhor escolha com ρ grande".
 - **H2: o piso θ = 10⁻¹⁰ estraga a escala.** Quando diag(ρJᵀJ) domina, sᵀy − sᵀ diag(ρJᵀJ) s pode ser ≤ 0 e θ cai para 10⁻¹⁰. Aí, numa variável que não aparece em nenhuma restrição ativa, a diagonal fica em 10⁻¹⁰, enquanto noutras fica da ordem de ρ. Isso combina com o que vimos nos problemas que pioraram: o Gencan preso com milhares de iterações e passos de 10⁻¹⁰. **Não medimos** quantas vezes θ cai no piso.
 
 ## 4. Variantes testadas
