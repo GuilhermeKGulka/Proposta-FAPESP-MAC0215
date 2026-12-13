@@ -2,7 +2,12 @@
 
 > Documento de migração de contexto. Resume o estado do projeto, decisões, código, pendências e próximos passos.
 > Itens marcados **[NÃO VERIFICADO]** foram escritos mas ainda não compilados/rodados. Itens **[ABERTO]** dependem de informação ou decisão pendente.
-> Última atualização: 11/12/2026.
+> Última atualização: 13/12/2026.
+>
+> **Estado em 13/12/2026:**
+> - **Benchmark CPU × GPU preparado e não rodado** (§7.7, item 9). Esta máquina (notebook) não tem GPU nem CUTEst. Configuração: sem aceleração, `semdiag`, 118 problemas com nnz ≥ 1e5, limite de 1800 s.
+> - **Origem do ρ·diag(JᵀJ):** é o pré-condicionador de Birgin & Martínez (COAP 2008). Os Algencan 2.x/3.x o usavam por padrão com a Hessiana verdadeira. No nosso código ele estava dormente até o modo não comprimido (`docs/orientador/PRECOND.md` §2).
+> - **Novo documento:** `docs/ALGENCAN_EXPLICADO.md`, o algoritmo da matemática ao código, com a leitura dos artigos.
 >
 > **Estado em 11/12/2026:**
 > - O Algencan-GPU tem **uma versão só** (§5.15): Newton-KKT do original (MA57, HSL obrigatória) e o subproblema no Gencan-CG com `JᵀJ` nunca montado (`H_L v + ρJᵀ(Jv)`). A descrição está em `docs/ALGENCAN_GPU.md`.
@@ -557,6 +562,14 @@ Pendências:
 6. **[ABERTO]** Pré-condicionador com ρ grande. É o limite estrutural do CG dentro do Lagrangiano aumentado. O termo ρ·diag(JᵀJ) ajuda em uns problemas e atrapalha em outros (OPTCTRL6 piorou).
 6. **[ABERTO]** Fundir os kernels pequenos do produto (`face_scatter` com `update_p`, `gather_axpy` com `dots1`) ou usar grafos HIP, para reduzir a latência de ~50 µs por iteração do CG.
 7. **[ABERTO, para o orientador]** Levar mais coisa para a GPU? A divisão do tempo (§6) mostra que só compensaria o **Newton-KKT** (MA57, ~45%): fatoração esparsa em GPU, como o cuDSS (só NVIDIA; no AMD não sei **[NÃO VERIFICADO]**), muda o algoritmo de referência. As **avaliações** (~20%) só iriam para a GPU sem o CUTEst (modelagem em GPU). A lógica do Gencan (≤ 8%) não compensa. Tudo isso muda o escopo da proposta.
+9. **[NÃO VERIFICADO] Benchmark CPU × GPU sem aceleração com `semdiag`** (decidido em 13/12; há ≥ 4 dias de máquina).
+   - **Material:** `algencan-cg-gpu/run-bench.sh`, `lista_bench.txt` (118 problemas com nnz ≥ 1e5 na rodada de 08/12, em ordem crescente de tempo), `lista_bench_extra.txt` (61 estouros), `lista_bench_teste.txt` (3) e `lista_bench_rep.txt` (10, para repetir a GPU). A análise é `resultados/analises/2026-12-13_bench/analise_bench.py`.
+   - **Ordem:**
+     1. teste curto, `LIMITE=300 MAQUINA=bench_teste`, conferindo a CPU contra a `pc_semdiag`;
+     2. `LIMITE=1800 nohup setsid ./run-bench.sh lista_bench.txt`, com estimativa de 25–35 h;
+     3. repetições da GPU (`MODOS=gpu MAQUINA=bench_semdiag_rep1`, depois `_rep2`);
+     4. se sobrar tempo, a lista extra e `ACEL=ON`.
+   - **Fechamento:** `fecha_rodada.sh`, depois README e §6.
 8. Próximo cenário da proposta: **secante estruturada** (`truehp = .false.`, `applyhapp`), reaproveitando o J já na GPU.
 
 #### Documentação e changelog (redução da dívida cognitiva)
