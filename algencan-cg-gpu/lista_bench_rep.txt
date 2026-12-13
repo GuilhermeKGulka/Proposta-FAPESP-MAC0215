@@ -1,0 +1,11 @@
+# repeticoes da GPU (nao determinismo), faixas de nnz de 1e5 a 5e7
+AUG2DQP
+STCQP2
+NINE5D
+AUG3DQP
+BTS4
+A5NSDSDM
+CBS
+DALE
+RDW2D51F
+A0ESDNDL

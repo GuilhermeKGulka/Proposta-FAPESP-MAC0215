@@ -187,3 +187,17 @@ Validação:
 - AUG3DQP com aceleração, iterações internas: `ref` 64 (CPU) e 69 (GPU); `semdiag` e `nenhum` 51 nos dois modos. É o mesmo resultado do controle feito com cópias dos fontes.
 - AUG3DQP com `ALGENCAN_ACEL=OFF`: 0 tentativas do Newton-KKT.
 - Fontes originais mais os patches de `docs/orientador/`, compilados pelo `compila.sh`: idênticos ao build pelo CMake (AUG3DQP, `ACEL=OFF PRECOND=semdiag`).
+
+## 2026-12-13 — benchmark CPU × GPU (`run-bench.sh`)
+
+Só scripts e listas. Nenhum fonte, nem o CMake, nem o `run-medicao.sh` mudaram.
+- **`run-bench.sh`:**
+  - configura um build por variante (`ACEL`, padrão OFF; `PRECOND`, padrão `semdiag`) em `build/<MAQUINA>`;
+  - chama o `run-medicao.sh`, que roda GPU e CPU de cada problema em sequência;
+  - recusa começar se houver outra rodada ativa.
+- **Listas**, geradas por `resultados/analises/2026-12-13_bench/seleciona_bench.py`:
+  - `lista_bench.txt`: 118 problemas com `nnzh ≥ 1e5` na rodada de 08/12, em que `H_L + ρJᵀJ` era montado. Seguem em ordem crescente do tempo da GPU;
+  - `lista_bench_extra.txt`: os 61 que estouraram 1800 s naquela rodada;
+  - `lista_bench_teste.txt`: 3 problemas de teste;
+  - `lista_bench_rep.txt`: 10 problemas para repetir a GPU.
+- **`analise_bench.py`** (mesmo diretório): status por modo, speedup por faixa de `2 nnz(H_L) + 2 nnz(J)` e conferência da CPU contra outra rodada. Foi testado sobre a `pc_semdiag` de 11/12. **[NÃO VERIFICADO]**: o `run-bench.sh` ainda não rodou, porque esta máquina não tem GPU nem CUTEst.

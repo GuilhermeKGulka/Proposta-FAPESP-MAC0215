@@ -1,0 +1,4 @@
+# teste curto do run-bench.sh (problemas tambem na rodada pc_semdiag de 11/12)
+AUG3DQP
+CBS
+BTS4
