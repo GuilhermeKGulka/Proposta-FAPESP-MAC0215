@@ -318,7 +318,7 @@ Requisitos:
 - gfortran;
 - CMake ≥ 3.21;
 - CUTEst e SIFDecode (`source env_cutest.sh` na raiz);
-- a HSL (MA57) compilada em `algencan-4.0.0/algencan-4.0.0/sources/hsl/`. Ela é obrigatória, como no Algencan original;
+- a HSL (MA57) compilada em `algencan-4.0.0/algencan-4.0.0/sources/hsl/`, e uma BLAS, que a MA57 usa. As duas só são obrigatórias com a aceleração Newton-KKT (`ALGENCAN_ACEL=ON`, o padrão). Com `-DALGENCAN_ACEL=OFF`, nem `lss.f90`/`newtkkt.f90` nem a HSL e a BLAS são compilados ou ligados (desde 14/12/2026);
 - para a GPU, ROCm ou CUDA com hipfort.
 
 ```bash

@@ -201,3 +201,26 @@ Só scripts e listas (o `PRESET` escolhe amd ou nvidia, em 14/12). Nenhum fonte,
   - `lista_bench_teste.txt`: 3 problemas de teste;
   - `lista_bench_rep.txt`: 10 problemas para repetir a GPU.
 - **`analise_bench.py`** (mesmo diretório): status por modo, speedup por faixa de `2 nnz(H_L) + 2 nnz(J)` e conferência da CPU contra outra rodada. Foi testado sobre a `pc_semdiag` de 11/12. **[NÃO VERIFICADO]**: o `run-bench.sh` ainda não rodou, porque esta máquina não tem GPU nem CUTEst.
+
+## 2026-12-14 — sem HSL nem BLAS quando `ALGENCAN_ACEL=OFF`
+
+**Motivo:** o benchmark roda sem aceleração, numa máquina sem a HSL. A MA57 e a BLAS (que só a MA57 usa; nenhum fonte nosso, do Gencan ou do Algencan chama BLAS) não são executadas nesse modo. Mesmo assim, o código as exigia.
+
+**`sources/algencan.f90`**, só sob `ALGENCAN_SEM_ACEL`:
+- saem `use bmnewtkkt`, `use lss`, `lssini` e `lssend`;
+- o `lss` vira um inteiro fictício em `algencan` e `algencanb`, e a lista de argumentos não muda.
+
+Sem a macro, o texto compilado é o mesmo de antes.
+
+**`CMakeLists.txt`:**
+- **Com `ALGENCAN_ACEL=ON`:** a HSL e a BLAS continuam obrigatórias, com a mesma mensagem e uma dica de `-DALGENCAN_ACEL=OFF`.
+- **Com `OFF`:** `lss.f90`/`newtkkt.f90` não entram, e nada da HSL/BLAS é incluído ou ligado (`ACEL_SRCS/INCS/LIBS`).
+- **`algencan_ma57`:** passa a exigir também a HSL presente.
+
+**Validação:**
+- **Nesta máquina** (sem HSL, BLAS, HIP nem CUTEst):
+  - `cmake --preset cpu -DALGENCAN_ACEL=OFF` configura e compila `algencan_cpu_lib`, sem nenhum símbolo da MA57 ou da BLAS pendente (`nm -u`);
+  - com `ACEL=ON`, o CMake aborta pela falta da HSL, como antes.
+- **[NÃO VERIFICADO]:**
+  - a execução: o teste curto na máquina NVIDIA tem que repetir a `pc_semdiag` de 11/12, que foi feita com HSL;
+  - o build com `ACEL=ON` na máquina AMD.

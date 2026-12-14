@@ -10,8 +10,12 @@ module bmalgencan
   ! listadas em ../CHANGELOG.md.
   use memev, only: memev_type,memevini,memevend,memevscale,memevalf,memevalg,memevalc,memevalj, &
        memev_backup_type,memevinib,memevendb,memevbackup,memevrestore
+#ifndef ALGENCAN_SEM_ACEL
+  ! algencan-cg-gpu: a MA57 (lss, HSL) so serve a aceleracao; sem ela
+  ! (-DALGENCAN_SEM_ACEL) nao ha lss nem newtkkt, e nem HSL nem BLAS
   use bmnewtkkt, only: newtkktb
   use lss, only: lss_type,lssini,lssend
+#endif
   use lssit, only: lssit_type,lssitini,lssitend
   use modgencan, only: gencanb,project
   use bmfeasgencan, only: feasgencanb,feasgenuncb
@@ -179,7 +183,12 @@ contains
          csupnini,fini,nsqfpsupn,sqf
     type(memev_type) :: memev
     type(memev_backup_type) :: memevb
+#ifndef ALGENCAN_SEM_ACEL
     type(lss_type) :: lss
+#else
+    ! algencan-cg-gpu: argumento ficticio (sem aceleracao nao ha lss)
+    integer :: lss = 0
+#endif
     ! algencan-cg-gpu: lssit do subproblema (H_L, J, rho e estado da GPU)
     type(lssit_type), target :: lssit
 
@@ -196,7 +205,9 @@ contains
     ! agora o nnz de H_L (Gencan-CG); a matriz KKT tem mais entradas, e o lss
     ! recebe huge, como no driver CUTEst original (a memoria so e ocupada de
     ! fato ate o nnz da matriz KKT)
+#ifndef ALGENCAN_SEM_ACEL
     call lssini(huge( 1 ),lss)
+#endif
 
     ! algencan-cg-gpu: um lssit para a execucao inteira, reaproveitado em todas
     ! as iteracoes externas; truehp = .true. (Hessiana explicita). Guarda H_L
@@ -299,7 +310,9 @@ contains
 
     call lssitend(lssit)
 
+#ifndef ALGENCAN_SEM_ACEL
     call lssend(lss)
+#endif
 
   end subroutine algencan
   
@@ -324,7 +337,11 @@ contains
          csupn,nlpsupn,ssupn
     type(memev_type), intent(inout), target :: memev
     type(memev_backup_type), intent(inout) :: memevb
+#ifndef ALGENCAN_SEM_ACEL
     type(lss_type), intent(inout) :: lss
+#else
+    integer, intent(in) :: lss
+#endif
     ! algencan-cg-gpu: lssit do Gencan-CG (o lss fica so para o Newton-KKT)
     type(lssit_type), intent(inout), target :: lssit
 

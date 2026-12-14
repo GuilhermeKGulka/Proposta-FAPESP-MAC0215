@@ -4,6 +4,11 @@
 > Itens marcados **[NÃO VERIFICADO]** foram escritos mas ainda não compilados/rodados. Itens **[ABERTO]** dependem de informação ou decisão pendente.
 > Última atualização: 13/12/2026.
 >
+> **14/12/2026:**
+> - Com `-DALGENCAN_ACEL=OFF`, o Algencan-CG não precisa mais de HSL nem de BLAS (`algencan.f90` e CMake). Isso foi verificado na compilação, sem HSL; a execução na NVIDIA ainda não foi feita.
+> - O `run-bench.sh` aceita `PRESET=nvidia`.
+> - O benchmark vai rodar na máquina NVIDIA, por SSH, com `nohup setsid`.
+>
 > **Estado em 13/12/2026:**
 > - **Benchmark CPU × GPU preparado e não rodado** (§7.7, item 9). Esta máquina (notebook) não tem GPU nem CUTEst. Configuração: sem aceleração, `semdiag`, 118 problemas com nnz ≥ 1e5, limite de 1800 s.
 > - **Origem do ρ·diag(JᵀJ):** é o pré-condicionador de Birgin & Martínez (COAP 2008). Os Algencan 2.x/3.x o usavam por padrão com a Hessiana verdadeira. No nosso código ele estava dormente até o modo não comprimido (`docs/orientador/PRECOND.md` §2).
@@ -570,6 +575,12 @@ Pendências:
      3. repetições da GPU (`MODOS=gpu MAQUINA=bench_semdiag_rep1`, depois `_rep2`);
      4. se sobrar tempo, a lista extra e `ACEL=ON`.
    - **Fechamento:** `fecha_rodada.sh`, depois README e §6.
+   - **Na máquina NVIDIA (14/12):**
+     - antes de tudo: `source ../env_cutest.sh`, `export CMAKE_PREFIX_PATH="$HOME/hip-nv:$HOME/hipfort"` e `export PRESET=nvidia`;
+     - os nomes ficam `nvidia_bench_*`;
+     - basta CUTEst e SIFDecode (sem HSL nem BLAS);
+     - os resultados voltam por `rsync` de `resultados/nvidia_bench_*`.
+     - **[NÃO VERIFICADO]:** o Algencan-CG com J ainda não rodou na NVIDIA. O teste curto é a primeira validação.
 8. Próximo cenário da proposta: **secante estruturada** (`truehp = .false.`, `applyhapp`), reaproveitando o J já na GPU.
 
 #### Documentação e changelog (redução da dívida cognitiva)

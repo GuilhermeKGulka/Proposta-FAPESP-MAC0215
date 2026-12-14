@@ -25,7 +25,7 @@ Iniciação científica FAPESP (IME-USP, orientador Ernesto G. Birgin). Implemen
 - Próxima etapa provável: a medição justa (PLANO §7.2) e as decisões do §7.3. **Pergunte ao usuário antes de começar.**
 
 **Desde 08/12/2026: Algencan-CG** (`algencan-cg-gpu/`, PLANO §5.13–14, §6 e §7.6). A descrição completa da implementação atual está em `docs/ALGENCAN_GPU.md`.
-- É o Algencan 4.0.0 com o nosso Gencan-CG no subproblema. A aceleração Newton-KKT (MA57) é a do original, e a **HSL é obrigatória**. Ela fica em `algencan-4.0.0/.../sources/hsl/` e nunca vai para o git.
+- É o Algencan 4.0.0 com o nosso Gencan-CG no subproblema. A aceleração Newton-KKT (MA57) é a do original. A **HSL (e a BLAS, que só a MA57 usa) é obrigatória só com `ALGENCAN_ACEL=ON`**, o padrão; com `-DALGENCAN_ACEL=OFF`, que é o modo do benchmark desde 13/12, nenhuma das duas é necessária. A HSL fica em `algencan-4.0.0/.../sources/hsl/` e nunca vai para o git.
 - **`JᵀJ` nunca é montado.** O `evalhal`/`evalhsqf` entregam só `H_L` e passam o J ativo e o ρ ao `lssit` (modo não comprimido). O produto é `H_L v + ρ Jᵀ(J v)`: 3 SpMV na GPU.
 - Desde 11/12/2026 há uma versão só. Saíram as macros `ALGENCAN_NEWTKKT`/`ALGENCAN_JTJV` e os alvos `*nk*`/`*jv*`. Os alvos são `algencan_cpu`, `algencan_gpu` e `algencan_ma57` (o original, para referência).
 - Os fontes do Gencan vêm de `gencan-cg-standalone-gpu/sources/`, e as mudanças estão em `algencan-cg-gpu/CHANGELOG.md`.

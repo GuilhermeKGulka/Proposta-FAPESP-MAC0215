@@ -52,24 +52,39 @@ elseif(NOT PRECOND STREQUAL "ref")
 endif()
 message(STATUS "Variante: ALGENCAN_ACEL=${ALGENCAN_ACEL}, PRECOND=${PRECOND}")
 
-# ---- HSL (MA57) do Algencan 4.0.0: obrigatoria --------------------------------
+# ---- HSL (MA57) do Algencan 4.0.0: obrigatoria so com a aceleracao ----------
 # A aceleracao Newton-KKT do Algencan fatora a matriz KKT com a MA57 (lss.f90 e
-# newtkkt.f90 do 4.0.0, sem copia). Como no original, sem a HSL nao ha
-# Algencan. A HSL tem licenca academica pessoal e nao vai para o git: compile-a
-# dentro de ALGENCAN_REF_DIR/hsl (ver o README do Algencan 4.0.0).
+# newtkkt.f90 do 4.0.0, sem copia), que usa a BLAS. Com ALGENCAN_ACEL=ON (o
+# padrao, como no original) a HSL e a BLAS sao obrigatorias; com OFF nada disso
+# e compilado nem ligado. A HSL tem licenca academica pessoal e nao vai para o
+# git: compile-a dentro de ALGENCAN_REF_DIR/hsl (ver o README do Algencan 4.0.0).
 set(ALGENCAN_REF_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../algencan-4.0.0/algencan-4.0.0/sources"
     CACHE PATH "fontes do Algencan 4.0.0 original (lss.f90, newtkkt.f90, hsl/)")
 set(HSL_LIB "${ALGENCAN_REF_DIR}/hsl/lib/libhsl.a")
 set(HSL_INC "${ALGENCAN_REF_DIR}/hsl/inc")
-if(NOT EXISTS "${HSL_LIB}" OR NOT EXISTS "${HSL_INC}")
-  message(FATAL_ERROR "HSL (MA57) nao encontrada em ${ALGENCAN_REF_DIR}/hsl "
-                      "(lib/libhsl.a e inc/). Ajuste -DALGENCAN_REF_DIR=...")
+set(HSL_ACHADA FALSE)
+if(EXISTS "${HSL_LIB}" AND EXISTS "${HSL_INC}")
+  set(HSL_ACHADA TRUE)
 endif()
-find_library(REF_BLAS_LIB NAMES blas openblas HINTS "${ALGENCAN_REF_DIR}/blas/lib" REQUIRED)
+set(ACEL_SRCS "")
+set(ACEL_INCS "")
+set(ACEL_LIBS "")
+if(ALGENCAN_ACEL)
+  if(NOT HSL_ACHADA)
+    message(FATAL_ERROR "HSL (MA57) nao encontrada em ${ALGENCAN_REF_DIR}/hsl "
+                        "(lib/libhsl.a e inc/). Ajuste -DALGENCAN_REF_DIR=... ou "
+                        "use -DALGENCAN_ACEL=OFF (sem aceleracao, sem HSL)")
+  endif()
+  find_library(REF_BLAS_LIB NAMES blas openblas HINTS "${ALGENCAN_REF_DIR}/blas/lib" REQUIRED)
+  set(ACEL_SRCS "${ALGENCAN_REF_DIR}/algencan/lss.f90" "${ALGENCAN_REF_DIR}/algencan/newtkkt.f90")
+  set(ACEL_INCS "${HSL_INC}")
+  set(ACEL_LIBS "${HSL_LIB}" ${REF_BLAS_LIB})
+else()
+  message(STATUS "ALGENCAN_ACEL=OFF: sem Newton-KKT, sem HSL e sem BLAS")
+endif()
 
 set(GENCAN_SRCS ${GENCAN_DIR}/lssit.f90 ${GENCAN_DIR}/cgm.f90 ${GENCAN_DIR}/gencan.f90)
-set(ALG_SRCS sources/memev.f90 "${ALGENCAN_REF_DIR}/algencan/lss.f90"
-    "${ALGENCAN_REF_DIR}/algencan/newtkkt.f90" sources/feasgencan.f90 sources/algencan.f90)
+set(ALG_SRCS sources/memev.f90 ${ACEL_SRCS} sources/feasgencan.f90 sources/algencan.f90)
 set_source_files_properties(${GENCAN_SRCS} ${ALG_SRCS} cutest/algencanma.f90
   PROPERTIES Fortran_PREPROCESS ON)
 
@@ -77,8 +92,8 @@ set_source_files_properties(${GENCAN_SRCS} ${ALG_SRCS} cutest/algencanma.f90
 add_library(algencan_cpu_lib STATIC ${GENCAN_SRCS} ${ALG_SRCS})
 target_compile_definitions(algencan_cpu_lib PRIVATE ${TIMING_DEF} ${VAR_DEFS})
 set_target_properties(algencan_cpu_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/cpu)
-target_include_directories(algencan_cpu_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/cpu PRIVATE "${HSL_INC}")
-target_link_libraries(algencan_cpu_lib PUBLIC "${HSL_LIB}" ${REF_BLAS_LIB})
+target_include_directories(algencan_cpu_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/cpu PRIVATE ${ACEL_INCS})
+target_link_libraries(algencan_cpu_lib PUBLIC ${ACEL_LIBS})
 
 # ---- deteccao do backend GPU (copia do gencan-cg-standalone-gpu/CMakeLists.txt) ----
 set(GPU_ENABLED FALSE)
@@ -205,9 +220,9 @@ if(GPU_ENABLED)
   target_compile_definitions(algencan_gpu_lib PRIVATE GENCAN_GPU ${TIMING_DEF} ${VAR_DEFS})
   set_target_properties(algencan_gpu_lib PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/mod/gencan_gpu)
   target_include_directories(algencan_gpu_lib PUBLIC ${CMAKE_BINARY_DIR}/mod/gencan_gpu
-                             PRIVATE "${HSL_INC}")
+                             PRIVATE ${ACEL_INCS})
   target_link_libraries(algencan_gpu_lib PUBLIC hsgen kernels hipfort_backend
-                        "${HSL_LIB}" ${REF_BLAS_LIB})
+                        ${ACEL_LIBS})
 endif()
 
 # ---- CUTEst: decodifica o problema e linka libcutest ------------------------------
@@ -297,8 +312,12 @@ if(CUTEST_ENABLED)
   endif()
 
   # referencia: o mesmo driver ligado ao Algencan 4.0.0 original (Gencan com
-  # MA57). So existe se a libalgencan.a do original ja tiver sido compilada.
-  if(EXISTS "${ALGENCAN_REF_DIR}/algencan/lib/libalgencan.a")
+  # MA57). So existe se a libalgencan.a do original ja tiver sido compilada e
+  # se a HSL estiver presente (com ALGENCAN_ACEL=OFF a BLAS e procurada aqui).
+  if(EXISTS "${ALGENCAN_REF_DIR}/algencan/lib/libalgencan.a" AND HSL_ACHADA)
+    if(NOT REF_BLAS_LIB)
+      find_library(REF_BLAS_LIB NAMES blas openblas HINTS "${ALGENCAN_REF_DIR}/blas/lib")
+    endif()
     add_executable(algencan_ma57 cutest/algencanma.f90 ${DECODED_SRCS})
     target_include_directories(algencan_ma57 PRIVATE "${CUTEST_MOD_DIR}"
                                "${ALGENCAN_REF_DIR}/algencan/inc")
