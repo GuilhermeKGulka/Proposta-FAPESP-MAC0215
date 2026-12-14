@@ -13,6 +13,13 @@ import sys
 import numpy as np
 import pandas as pd
 
+def md(df, floatfmt=".3g"):
+    # tabela em markdown se o tabulate existir; senao, texto simples do pandas
+    try:
+        return df.to_markdown(floatfmt=floatfmt)
+    except ImportError:
+        return df.to_string(float_format=lambda v: format(v, floatfmt))
+
 def carrega(arq):
     d = pd.read_csv(arq).drop_duplicates(["problema", "modo"], keep="last")
     d["kkt"] = (d.status == "ok") & d.istop.isin([0, 1])
@@ -22,8 +29,8 @@ def carrega(arq):
 
 b = carrega(sys.argv[1])
 print("## Status por modo\n")
-print(b.pivot_table(index="modo", columns="sit", values="problema",
-                    aggfunc="count", fill_value=0).to_markdown(), "\n")
+print(md(b.pivot_table(index="modo", columns="sit", values="problema",
+                    aggfunc="count", fill_value=0)), "\n")
 
 g = b[b.modo == "gpu"].set_index("problema")
 c = b[b.modo == "cpu"].set_index("problema")
@@ -38,7 +45,7 @@ t = ambos.groupby("faixa", observed=True).sp.agg(
     problemas="count", mediana="median", media_geom=gm,
     gpu_ganha=lambda s: int((s > 1).sum()))
 print("## Speedup CPU/GPU (KKT nos dois), por entradas por produto\n")
-print(t.to_markdown(floatfmt=".2f"), "\n")
+print(md(t, ".2f"), "\n")
 print("Total: %d problemas, GPU mais rapida em %d, mediana %.2f, media geom. %.2f\n"
       % (len(ambos), (ambos.sp > 1).sum(), ambos.sp.median(), gm(ambos.sp)))
 
@@ -52,14 +59,15 @@ print()
 dif = ambos[ambos.totiter_g != ambos.totiter_c]
 print("## Iteracoes internas diferentes entre CPU e GPU (KKT nos dois): %d de %d\n"
       % (len(dif), len(ambos)))
-print(dif[["trab", "totiter_c", "totiter_g", "it_cg_c", "it_cg_g", "sp"]]
-      .sort_values("trab").to_markdown(floatfmt=".3g"), "\n")
+print(md(dif[["trab", "totiter_c", "totiter_g", "it_cg_c", "it_cg_g", "sp"]]
+      .sort_values("trab")), "\n")
 
 print("## Tabela por problema\n")
-cols = ["n_c", "mp_c", "trab", "sit_c", "t_solve_c", "sit_g", "t_solve_g"]
+cols = ["n_c", "mp_c", "trab", "sit_c", "t_solve_c", "sit_g", "t_solve_g", "t_init_g",
+        "t_total_g"]
 tab = j[cols].copy()
 tab["sp"] = tab.t_solve_c / tab.t_solve_g
-print(tab.sort_values("trab").to_markdown(floatfmt=".3g"), "\n")
+print(md(tab.sort_values("trab")), "\n")
 
 if len(sys.argv) > 2:
     r = carrega(sys.argv[2])
