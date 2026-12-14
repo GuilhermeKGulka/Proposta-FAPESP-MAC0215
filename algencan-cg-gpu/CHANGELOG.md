@@ -224,3 +224,7 @@ Sem a macro, o texto compilado é o mesmo de antes.
 - **[NÃO VERIFICADO]:**
   - a execução: o teste curto na máquina NVIDIA tem que repetir a `pc_semdiag` de 11/12, que foi feita com HSL;
   - o build com `ACEL=ON` na máquina AMD.
+
+## 2026-12-14 — `run-bench.sh` repassa `KERNEL_FLAGS`
+
+O `run-bench.sh` passa `KERNEL_FLAGS` ao CMake na primeira configuração do build. O motivo: na NVIDIA, os nossos kernels iam como PTX, sem arquitetura, e eram compilados na hora (JIT) a cada execução. Com o CUDA 12.9, eles podem ser compilados para a placa com `KERNEL_FLAGS=-arch=sm_120`. Na AMD, sem `--offload-arch`, o `hipcc` já compila para a GPU da máquina. **[NÃO VERIFICADO]**: o `-arch=sm_120` pelo `hipcc` 5.7.

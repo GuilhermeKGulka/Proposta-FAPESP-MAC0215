@@ -9,7 +9,7 @@ Este é o ambiente da máquina NVIDIA (RTX 5070 Ti, Blackwell `sm_120`, Ubuntu 2
 | Driver | 595.112.07 | sistema | aceita até CUDA 13.2 |
 | CUDA Toolkit | **12.9** (o 12.6 continua instalado) | `/usr/local/cuda` → `/etc/alternatives/cuda` → `cuda-12.9` | **o mínimo para a RTX 5070 Ti é o 12.8** (ver abaixo) |
 | HIP (cabeçalhos, `hipcc`) | 5.7.1 | pacotes do Ubuntu (`hipcc`, `libamdhip64-dev`), `/usr/bin/hipcc` | |
-| `hipcc-nv` | — | `~/hip-nv/bin/hipcc-nv` | compilador C++ usado para compilar o hipSPARSE/hipBLAS; o conteúdo do wrapper não foi registrado **[NÃO VERIFICADO]** |
+| `hipcc-nv` | — | `~/hip-nv/bin/hipcc-nv` | wrapper do `/usr/bin/hipcc`, usado como `CMAKE_CXX_COMPILER` no hipSPARSE/hipBLAS. Passa `-fPIC`/`-fvisibility*` ao `nvcc` com `-Xcompiler`, `-Wl,*` com `-Xlinker`, e descarta as flags de warning (`-W*`, `-pedantic`), que o `nvcc` não conhece |
 | hipSPARSE | tag `rocm-6.3.0` | fonte em `~/hipSPARSE`, instalado em `~/hip-nv` | CMake com `HIP_PLATFORM=nvidia` e `CMAKE_CXX_COMPILER=~/hip-nv/bin/hipcc-nv` |
 | hipBLAS | `rocm-6.3.0` + 127 commits | fonte em `~/hipBLAS`, instalado em `~/hip-nv` | CMake com `USE_CUDA=ON` |
 | hipBLAS-common | `rocm-6.3.3` | fonte em `~/hipBLAS-common`, instalado em `~/hip-nv` | |
@@ -53,8 +53,8 @@ export CMAKE_PREFIX_PATH="$HOME/hip-nv:$HOME/hipfort"   # separador ':' na varia
 export PRESET=nvidia                                    # run-bench.sh usa nvidia-medicao
 ```
 
-- **`--offload-arch`:** não passar no `KERNEL_FLAGS`. Os nossos kernels vão como PTX, e o JIT deles é barato.
-- **[ABERTO] Compilar para `sm_120`:** com o 12.9, deve ser possível compilá-los para a `sm_120`, mas a forma de passar isso pelo `hipcc` 5.7 não foi testada.
+- **`--offload-arch`:** não passar no `KERNEL_FLAGS`; na NVIDIA, a forma é `-arch`.
+- **Compilar para `sm_120`:** com o 12.9, passe `KERNEL_FLAGS=-arch=sm_120` ao `run-bench.sh`, que o repassa ao CMake. O `hipcc` entrega a flag ao `nvcc`. **[NÃO VERIFICADO]** pelo `hipcc` 5.7.
 - **HSL e BLAS:** não estão instaladas nessa máquina. Por isso, só com `-DALGENCAN_ACEL=OFF`, o padrão do `run-bench.sh`.
 
 ## Pendências [ABERTO]
@@ -62,4 +62,4 @@ export PRESET=nvidia                                    # run-bench.sh usa nvidi
 - **Unificar a pilha HIP:** hoje são HIP 5.7 com hipSPARSE/hipBLAS 6.3. O ideal é um release só, coerente com o ROCm da máquina AMD.
   - Pela documentação do HIP 6.4, o HIP para NVIDIA sai de `clr`, `hip` e `hipother` (`-DHIP_PLATFORM=nvidia -DCLR_BUILD_HIP=ON -DHIPNV_DIR=$HIP_OTHER/hipnv`). A documentação não diz de onde vem o `hipcc` nem quais versões do CUDA são suportadas.
   - Só depois da rodada do benchmark, numa pasta nova, mantendo a atual.
-- **Registrar** o conteúdo de `~/hip-nv/bin/hipcc-nv` e a origem do hipfort.
+- **Registrar** a origem do hipfort.

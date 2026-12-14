@@ -10,7 +10,9 @@
 # Variaveis: PRESET (amd|nvidia, padrao amd; usa <PRESET>-medicao), ACEL
 # (OFF|ON, padrao OFF), PRECOND (ref|semdiag|nenhum, padrao semdiag), LIMITE
 # (s, padrao 1800), MODOS (padrao "gpu cpu"), MAQUINA (padrao
-# <PRESET>_bench_<precond>[_acel]). Build em build/<MAQUINA>. Saida em
+# <PRESET>_bench_<precond>[_acel]), KERNEL_FLAGS (flags extras do hipcc para os
+# kernels, ex.: -arch=sm_120 na NVIDIA; so vale na primeira configuracao do
+# build). Build em build/<MAQUINA>. Saida em
 # resultados/<MAQUINA>.csv, retomavel (resultados/<MAQUINA>.done).
 set -u
 cd "$(dirname "$0")"
@@ -31,10 +33,11 @@ primeiro=$(grep -v -e '^#' -e '^ *$' "$LISTA" | head -1)
 if [ ! -f "$BUILD/CMakeCache.txt" ]; then
   mkdir -p "$BUILD"
   cmake --preset "${PRESET}-medicao" -B "$BUILD" -DPROBLEM="$primeiro" \
-    -DALGENCAN_ACEL="$ACEL" -DPRECOND="$PRECOND" > "$BUILD/config.log" 2>&1 \
+    -DALGENCAN_ACEL="$ACEL" -DPRECOND="$PRECOND" -DKERNEL_FLAGS="${KERNEL_FLAGS:-}" \
+    > "$BUILD/config.log" 2>&1 \
     || { echo "falhou configurar (ver $BUILD/config.log)"; exit 1; }
 fi
 ./run-medicao.sh "$LISTA"
 amb=resultados/${MAQUINA}_ambiente.txt
 grep -q '^variante:' "$amb" 2>/dev/null || \
-  echo "variante: PRESET=$PRESET, ALGENCAN_ACEL=$ACEL, PRECOND=$PRECOND, lista $LISTA" >> "$amb"
+  echo "variante: PRESET=$PRESET, ALGENCAN_ACEL=$ACEL, PRECOND=$PRECOND, KERNEL_FLAGS=${KERNEL_FLAGS:-}, lista $LISTA" >> "$amb"
