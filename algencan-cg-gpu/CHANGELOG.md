@@ -190,7 +190,7 @@ Validação:
 
 ## 2026-12-13 — benchmark CPU × GPU (`run-bench.sh`)
 
-Só scripts e listas. Nenhum fonte, nem o CMake, nem o `run-medicao.sh` mudaram.
+Só scripts e listas (o `PRESET` escolhe amd ou nvidia, em 14/12). Nenhum fonte, nem o CMake, nem o `run-medicao.sh` mudaram.
 - **`run-bench.sh`:**
   - configura um build por variante (`ACEL`, padrão OFF; `PRECOND`, padrão `semdiag`) em `build/<MAQUINA>`;
   - chama o `run-medicao.sh`, que roda GPU e CPU de cada problema em sequência;

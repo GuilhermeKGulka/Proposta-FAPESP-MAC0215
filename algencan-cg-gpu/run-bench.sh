@@ -7,19 +7,21 @@
 #   LIMITE=1800 ./run-bench.sh lista_bench.txt                # rodada principal
 #   LIMITE=300 MAQUINA=bench_teste ./run-bench.sh lista.txt   # teste curto
 #
-# Variaveis: ACEL (OFF|ON, padrao OFF), PRECOND (ref|semdiag|nenhum, padrao
-# semdiag), LIMITE (s, padrao 1800), MODOS (padrao "gpu cpu"), MAQUINA (padrao
-# bench_<precond>[_acel]). Build em build/<MAQUINA>. Saida em
+# Variaveis: PRESET (amd|nvidia, padrao amd; usa <PRESET>-medicao), ACEL
+# (OFF|ON, padrao OFF), PRECOND (ref|semdiag|nenhum, padrao semdiag), LIMITE
+# (s, padrao 1800), MODOS (padrao "gpu cpu"), MAQUINA (padrao
+# <PRESET>_bench_<precond>[_acel]). Build em build/<MAQUINA>. Saida em
 # resultados/<MAQUINA>.csv, retomavel (resultados/<MAQUINA>.done).
 set -u
 cd "$(dirname "$0")"
 LISTA=${1:?uso: ./run-bench.sh lista.txt}
+export PRESET=${PRESET:-amd}
 ACEL=${ACEL:-OFF}
 PRECOND=${PRECOND:-semdiag}
 export LIMITE=${LIMITE:-1800}
 export MODOS=${MODOS:-gpu cpu}
 suf=""; [ "$ACEL" = ON ] && suf=_acel
-export MAQUINA=${MAQUINA:-bench_${PRECOND}${suf}}
+export MAQUINA=${MAQUINA:-${PRESET}_bench_${PRECOND}${suf}}
 export BUILD=build/$MAQUINA
 [ -z "${CUTEST:-}" ] && { echo "rode: source ../env_cutest.sh"; exit 1; }
 if pgrep -f "run-(medicao|precond)\.sh" > /dev/null; then
@@ -28,11 +30,11 @@ fi
 primeiro=$(grep -v -e '^#' -e '^ *$' "$LISTA" | head -1)
 if [ ! -f "$BUILD/CMakeCache.txt" ]; then
   mkdir -p "$BUILD"
-  cmake --preset amd-medicao -B "$BUILD" -DPROBLEM="$primeiro" \
+  cmake --preset "${PRESET}-medicao" -B "$BUILD" -DPROBLEM="$primeiro" \
     -DALGENCAN_ACEL="$ACEL" -DPRECOND="$PRECOND" > "$BUILD/config.log" 2>&1 \
     || { echo "falhou configurar (ver $BUILD/config.log)"; exit 1; }
 fi
 ./run-medicao.sh "$LISTA"
 amb=resultados/${MAQUINA}_ambiente.txt
 grep -q '^variante:' "$amb" 2>/dev/null || \
-  echo "variante: ALGENCAN_ACEL=$ACEL, PRECOND=$PRECOND, lista $LISTA" >> "$amb"
+  echo "variante: PRESET=$PRESET, ALGENCAN_ACEL=$ACEL, PRECOND=$PRECOND, lista $LISTA" >> "$amb"
