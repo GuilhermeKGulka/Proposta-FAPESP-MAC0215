@@ -19,6 +19,7 @@
 # ../gencan-cg-standalone-gpu/sources/ nem este script durante uma rodada.
 # Saida: resultados/<MAQUINA>.csv (uma linha por execucao), retomavel por
 # resultados/<MAQUINA>.done (cada linha "MODOS PROBLEMA"). Logs em build/<P>/logs/.
+# Inicio e fim de cada execucao em resultados/<MAQUINA>_tempos.csv.
 set -u
 cd "$(dirname "$0")"
 LISTA=${1:?uso: ./run-medicao.sh lista.txt}
@@ -33,6 +34,7 @@ ALVOS=$(for m in $MODOS; do printf "algencan_%s " "$m"; done)
 export OPENBLAS_NUM_THREADS=1
 CSV=$OUT/$MAQUINA.csv
 DONE=$OUT/$MAQUINA.done
+TEMPOS=$OUT/${MAQUINA}_tempos.csv
 [ -z "${CUTEST:-}" ] && { echo "rode: source ../env_cutest.sh"; exit 1; }
 mkdir -p "$OUT" "$B/logs"
 touch "$DONE"
@@ -75,6 +77,9 @@ roda() {
     status=falhou; linha=""
   fi
   echo "$MAQUINA,$ROTCSV,$modo,$status,$tt,$linha" >> "$CSV"
+  # inicio e fim (epoch) de cada execucao, para cruzar com o monitora_carga.sh
+  [ -f "$TEMPOS" ] || echo "problema,modo,inicio,fim" > "$TEMPOS"
+  echo "$ROTCSV,$modo,$t0,$t1" >> "$TEMPOS"
   LC_ALL=C printf "   %-3s: %-7s %10.3f s\n" "$modo" "$status" "$tt"
 }
 

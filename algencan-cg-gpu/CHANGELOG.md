@@ -228,3 +228,16 @@ Sem a macro, o texto compilado é o mesmo de antes.
 ## 2026-12-14 — `run-bench.sh` repassa `KERNEL_FLAGS`
 
 O `run-bench.sh` passa `KERNEL_FLAGS` ao CMake na primeira configuração do build. O motivo: na NVIDIA, os nossos kernels iam como PTX, sem arquitetura, e eram compilados na hora (JIT) a cada execução. Com o CUDA 12.9, eles podem ser compilados para a placa com `KERNEL_FLAGS=-arch=sm_120`. Na AMD, sem `--offload-arch`, o `hipcc` já compila para a GPU da máquina. **[NÃO VERIFICADO]**: o `-arch=sm_120` pelo `hipcc` 5.7.
+
+## 2026-12-14 — registro da carga da máquina durante a rodada
+
+A máquina NVIDIA é compartilhada. Em 14/12, um usuário ocupava ~8 núcleos, e um processo do root ocupava 13,6 dos 16 GB da GPU, de forma permanente. Para marcar na análise os problemas afetados:
+- **`monitora_carga.sh` (novo):** a cada 10 s grava em `resultados/<MAQUINA>_carga.csv` o load average, a CPU ocupada, o uso e a memória da GPU, a memória da GPU de processos que não são nossos e os processos de outros usuários com mais de 50% de CPU.
+- **`run-bench.sh`:** liga o monitor durante a rodada (`MONITOR=0` desliga).
+- **`run-medicao.sh`:** grava o início e o fim (epoch) de cada execução em `resultados/<MAQUINA>_tempos.csv`. O CSV principal não muda.
+- **`analise_bench.py`:** cruza os dois arquivos. Para cada execução, calcula os núcleos ocupados por outros e a memória da GPU de outros, e marca "disputa". O resultado também vai para `<MAQUINA>_disputa.csv`.
+
+**Validação:**
+- o monitor rodou nesta máquina (sem GPU);
+- a análise foi testada com dados sintéticos;
+- **[NÃO VERIFICADO]** as colunas da GPU com `nvidia-smi`.

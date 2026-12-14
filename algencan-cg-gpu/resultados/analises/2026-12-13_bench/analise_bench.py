@@ -69,6 +69,34 @@ tab = j[cols].copy()
 tab["sp"] = tab.t_solve_c / tab.t_solve_g
 print(md(tab.sort_values("trab")), "\n")
 
+# Carga da maquina (run-bench.sh com o monitor): <MAQUINA>_tempos.csv e
+# <MAQUINA>_carga.csv ao lado do CSV da rodada. Para cada execucao: nucleos
+# ocupados por processos de outros usuarios (media) e memoria da GPU de outros
+# processos (maximo). Marca "disputa" se outros usaram >= 1 nucleo em media
+# ou se havia outro processo de computacao na GPU.
+import os
+base = sys.argv[1][:-4]
+if os.path.exists(base + "_tempos.csv") and os.path.exists(base + "_carga.csv"):
+    tp = pd.read_csv(base + "_tempos.csv").drop_duplicates(["problema", "modo"], keep="last")
+    cg = pd.read_csv(base + "_carga.csv")
+    cg["nuc_outros"] = cg.outros.fillna("").astype(str).apply(
+        lambda s: sum(float(x.split(":")[-1]) for x in s.split(";") if x) / 100)
+    linhas = []
+    for _, e in tp.iterrows():
+        a = cg[(cg.epoch >= e.inicio) & (cg.epoch <= e.fim + 10)]
+        linhas.append(dict(problema=e.problema, modo=e.modo, amostras=len(a),
+                           nuc_outros=a.nuc_outros.mean() if len(a) else np.nan,
+                           gpu_mem_outros=a.gpu_mem_outros.max() if len(a) else np.nan,
+                           cpu_ocup=a.cpu_ocup.mean() if len(a) else np.nan))
+    cc = pd.DataFrame(linhas)
+    cc["disputa"] = (cc.nuc_outros >= 1) | (cc.gpu_mem_outros.fillna(0) > 0)
+    print("## Carga da maquina durante cada execucao\n")
+    print("Execucoes com disputa: %d de %d (CPU: %d, GPU: %d)\n" % (
+        cc.disputa.sum(), len(cc), cc[cc.modo == "cpu"].disputa.sum(),
+        cc[cc.modo == "gpu"].disputa.sum()))
+    print(md(cc.set_index(["problema", "modo"]).unstack("modo")), "\n")
+    cc.to_csv(base + "_disputa.csv", index=False)
+
 if len(sys.argv) > 2:
     r = carrega(sys.argv[2])
     rc = r[r.modo == "cpu"].set_index("problema")

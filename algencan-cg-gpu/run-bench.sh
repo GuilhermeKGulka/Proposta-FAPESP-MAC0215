@@ -12,7 +12,8 @@
 # (s, padrao 1800), MODOS (padrao "gpu cpu"), MAQUINA (padrao
 # <PRESET>_bench_<precond>[_acel]), KERNEL_FLAGS (flags extras do hipcc para os
 # kernels, ex.: -arch=sm_120 na NVIDIA; so vale na primeira configuracao do
-# build). Build em build/<MAQUINA>. Saida em
+# build), MONITOR (1: grava a carga da maquina em resultados/<MAQUINA>_carga.csv;
+# 0 desliga). Build em build/<MAQUINA>. Saida em
 # resultados/<MAQUINA>.csv, retomavel (resultados/<MAQUINA>.done).
 set -u
 cd "$(dirname "$0")"
@@ -36,6 +37,14 @@ if [ ! -f "$BUILD/CMakeCache.txt" ]; then
     -DALGENCAN_ACEL="$ACEL" -DPRECOND="$PRECOND" -DKERNEL_FLAGS="${KERNEL_FLAGS:-}" \
     > "$BUILD/config.log" 2>&1 \
     || { echo "falhou configurar (ver $BUILD/config.log)"; exit 1; }
+fi
+# carga da maquina durante a rodada (MONITOR=0 desliga): outros usuarios
+# disputando a CPU ou a GPU ficam registrados para a analise
+if [ "${MONITOR:-1}" != 0 ]; then
+  ./monitora_carga.sh "resultados/${MAQUINA}_carga.csv" 10 &
+  MON=$!
+  trap 'kill $MON 2>/dev/null' EXIT
+  trap 'exit 143' TERM INT
 fi
 ./run-medicao.sh "$LISTA"
 amb=resultados/${MAQUINA}_ambiente.txt
