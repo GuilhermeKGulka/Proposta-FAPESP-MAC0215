@@ -85,7 +85,8 @@ cmake --preset amd-medicao -DPROBLEM=OBSTCLAE && cmake --build --preset amd-medi
   - Toda mudança no CMake precisa ser conferida nos dois backends (ROCm e CUDA). Nesta máquina não há CUDA: teste o nvidia pelo menos em AUTO/ON (fallback/erro) e registre o build CUDA real como **[NÃO VERIFICADO]** até rodar na máquina NVIDIA.
   - **Máquina NVIDIA** (RTX 5070 Ti, gfortran 13.3, usuário roda por lá):
     - antes do `cmake --preset nvidia`, rodar `export CMAKE_PREFIX_PATH="$HOME/hip-nv:$HOME/hipfort"`. Na variável de ambiente o separador é `:`, não `;`;
-    - não passar `--offload-arch` no `KERNEL_FLAGS`.
+    - não passar `--offload-arch` no `KERNEL_FLAGS`;
+    - **CUDA 12.9 obrigatório** (desde 14/12/2026): com o 12.6, o cuSPARSE não tem código para a `sm_120`, e o JIT custa ~6 s por execução. A pilha está em `docs/NVIDIA_SETUP.md`.
 
 - **O problema CUTEst é fixado quando o CMake configura.** `-DPROBLEM=X` roda o `sifdecoder` e gera `ELFUN.f GROUP.f RANGE.f [EXTER.f]` em `build/<preset>/`. Para trocar de problema é preciso reconfigurar.
 - `run-cutest-gpu.sh` pula os problemas listados em `done_gencan.txt` (apague a linha para repetir um problema). Os logs ficam em `build/<preset>/logs/<PROBLEMA>.log`, e é lá que aparece o motivo quando o script diz "falhou compilar". `pequena.txt` tem 7 problemas e `problems.txt` tem 475.

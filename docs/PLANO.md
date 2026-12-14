@@ -5,6 +5,7 @@
 > Última atualização: 13/12/2026.
 >
 > **14/12/2026:**
+> - **NVIDIA:** CUDA 12.9 instalado (o 12.6 fazia JIT do cuSPARSE para a `sm_120`, com ~6 s por execução). O teste curto passou: CPU idêntica à de 11/12; GPU com AUG3DQP 0,81 s, CBS 2,78 s e BTS4 4,74 s. O ambiente está em `docs/NVIDIA_SETUP.md`.
 > - Com `-DALGENCAN_ACEL=OFF`, o Algencan-CG não precisa mais de HSL nem de BLAS (`algencan.f90` e CMake). Isso foi verificado na compilação, sem HSL; a execução na NVIDIA ainda não foi feita.
 > - O `run-bench.sh` aceita `PRESET=nvidia`.
 > - O benchmark vai rodar na máquina NVIDIA, por SSH, com `nohup setsid`.
