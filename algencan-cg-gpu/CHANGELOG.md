@@ -241,3 +241,8 @@ A máquina NVIDIA é compartilhada. Em 14/12, um usuário ocupava ~8 núcleos, e
 - o monitor rodou nesta máquina (sem GPU);
 - a análise foi testada com dados sintéticos;
 - **[NÃO VERIFICADO]** as colunas da GPU com `nvidia-smi`.
+
+## 2026-12-16 — correção do registro de carga
+
+- **`monitora_carga.sh`:** a coluna `outros` saía com campos deslocados quando o nome do processo tinha espaço (`UVM global`, `tmux: server`), porque o `comm` vinha antes do `%cpu`. Agora o `ps` lista `pcpu,user,comm`, e os espaços do nome viram `_`. O `%cpu` do `ps` é a média desde o início do processo, o que agora está dito no cabeçalho.
+- **`analise_bench.py`:** os núcleos ocupados por outros passam a ser a CPU ocupada da máquina no intervalo (instantânea) menos 1 (o nosso processo). A soma do `ps` fica só como conferência (`nuc_outros_ps`), e as entradas não numéricas são ignoradas. Assim a rodada de 14/12 pode ser analisada.

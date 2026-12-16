@@ -79,13 +79,27 @@ base = sys.argv[1][:-4]
 if os.path.exists(base + "_tempos.csv") and os.path.exists(base + "_carga.csv"):
     tp = pd.read_csv(base + "_tempos.csv").drop_duplicates(["problema", "modo"], keep="last")
     cg = pd.read_csv(base + "_carga.csv")
-    cg["nuc_outros"] = cg.outros.fillna("").astype(str).apply(
-        lambda s: sum(float(x.split(":")[-1]) for x in s.split(";") if x) / 100)
+    # nucleos ocupados por outros = CPU ocupada da maquina (instantanea, no
+    # intervalo) menos o nosso processo (1 nucleo). A coluna "outros" vem do
+    # ps (media desde o inicio de cada processo) e, nas rodadas de 14/12, tem
+    # campos deslocados quando o nome do processo tem espaco: so as entradas
+    # com %cpu numerico entram, e so como conferencia (nuc_outros_ps).
+    def _ps(s):
+        v = 0.0
+        for x in s.split(";"):
+            try:
+                v += float(x.split(":")[-1])
+            except ValueError:
+                pass
+        return v / 100
+    cg["nuc_outros_ps"] = cg.outros.fillna("").astype(str).apply(_ps)
+    cg["nuc_outros"] = (cg.cpu_ocup / 100 * cg.ncpu - 1).clip(lower=0)
     linhas = []
     for _, e in tp.iterrows():
         a = cg[(cg.epoch >= e.inicio) & (cg.epoch <= e.fim + 10)]
         linhas.append(dict(problema=e.problema, modo=e.modo, amostras=len(a),
                            nuc_outros=a.nuc_outros.mean() if len(a) else np.nan,
+                           nuc_outros_ps=a.nuc_outros_ps.mean() if len(a) else np.nan,
                            gpu_mem_outros=a.gpu_mem_outros.max() if len(a) else np.nan,
                            cpu_ocup=a.cpu_ocup.mean() if len(a) else np.nan))
     cc = pd.DataFrame(linhas)

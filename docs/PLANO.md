@@ -4,6 +4,14 @@
 > Itens marcados **[NÃO VERIFICADO]** foram escritos mas ainda não compilados/rodados. Itens **[ABERTO]** dependem de informação ou decisão pendente.
 > Última atualização: 13/12/2026.
 >
+> **16/12/2026:** benchmark CPU × GPU na NVIDIA concluído (`algencan-cg-gpu/resultados/rodadas/2026-12-14_nvidia-bench-semdiag/`, 118 problemas, sem Newton-KKT, `semdiag`, limite 1800 s).
+> - **Status:** KKT na CPU em 86 e na GPU em 88. Só a GPU chega em TWIRIMD1 e GASOIL (a CPU estoura o tempo neste).
+> - **Speedup CPU/GPU** (86 com KKT nos dois): mediana 2,20, média geométrica 1,75, GPU mais rápida em 63. Por entradas por produto (`2 nnzh + 2 nnzj`): ≤ 1e5 → 0,47 (GPU perde); 1e5–3e5 → 2,23 (45 de 54); 3e5–1e6 → 3,72 (11 de 13); > 1e6 → 15,2 (4 de 4). Mesma escala de corte das rodadas da AMD.
+> - **CPU** idêntica à rodada `pc_semdiag` de 11/12 nos 11 problemas em comum (mesmo `istop` e iterações): tirar a HSL não muda o resultado.
+> - **Ressalva:** a máquina estava compartilhada durante a rodada inteira (outros usuários com 2–9 dos 16 núcleos lógicos; um processo com 13,6 GB da GPU e uso contínuo). Nos 11 problemas em comum com a AMD, os tempos ficaram 0,8–1,4× os da AMD na CPU e 1,1–2,5× na GPU. Como a disputa foi contínua, todas as execuções estão marcadas; os tempos absolutos são pessimistas, e o speedup provavelmente também (a GPU sofreu mais). **[ABERTO]** repetir na AMD.
+> - **Anomalias a investigar [ABERTO]:** BLOCKQP4 (GPU 4140 iterações internas contra 139 na CPU, 14,8 s contra 0,31 s); HADAMARD (GPU 47 s contra 0,09 s, os dois sem KKT); A*NNDNSL/A2NSDSSL com o dobro das iterações de CG na GPU. Provável efeito do não determinismo do CG com J.
+> - O monitor de carga gravou a lista de processos com campos deslocados (nomes com espaço) e com o %CPU médio do `ps`; a análise usa a CPU ocupada instantânea menos o nosso processo. Corrigido para as próximas rodadas.
+
 > **14/12/2026:**
 > - **NVIDIA:** CUDA 12.9 instalado (o 12.6 fazia JIT do cuSPARSE para a `sm_120`, com ~6 s por execução). O teste curto passou: CPU idêntica à de 11/12; GPU com AUG3DQP 0,81 s, CBS 2,78 s e BTS4 4,74 s. O ambiente está em `docs/NVIDIA_SETUP.md`.
 > - Com `-DALGENCAN_ACEL=OFF`, o Algencan-CG não precisa mais de HSL nem de BLAS (`algencan.f90` e CMake). Isso foi verificado na compilação, sem HSL; a execução na NVIDIA ainda não foi feita.

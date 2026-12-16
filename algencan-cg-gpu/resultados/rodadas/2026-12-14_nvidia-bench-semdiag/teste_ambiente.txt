@@ -1,0 +1,8 @@
+data: 2026-12-14T18:00:22-03:00
+commit: 6ae7c73 
+cpu: AMD Ryzen 7 9700X 8-Core Processor
+memoria: 123 GB
+gfortran: GNU Fortran (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+GPU 0: NVIDIA GeForce RTX 5070 Ti (UUID: GPU-cf65a910-4217-fae2-bc62-c54019910fb6)
+preset: nvidia-medicao, MODOS=gpu cpu, LIMITE=300s (0 = sem limite)
+variante: PRESET=nvidia, ALGENCAN_ACEL=OFF, PRECOND=semdiag, lista lista_bench_teste.txt

@@ -9,7 +9,7 @@
 #   intervalo, todos os nucleos), ncpu, gpu_util (%), gpu_mem_usada,
 #   gpu_mem_total (MiB, a GPU inteira), gpu_mem_outros (MiB dos processos de
 #   computacao que nao sao algencan_*), outros (processos de outros usuarios
-#   com mais de 50% de CPU, "usuario:comando:%cpu" separados por ';').
+#   com mais de 50% de CPU media desde o inicio do processo, "usuario:comando:%cpu" separados por ';').
 # Na AMD (sem nvidia-smi) as colunas da GPU ficam vazias.
 set -u
 OUT=${1:?uso: ./monitora_carga.sh saida.csv [intervalo_s]}
@@ -34,7 +34,10 @@ while true; do
     gout=$(nvidia-smi --query-compute-apps=process_name,used_memory --format=csv,noheader,nounits 2>/dev/null \
            | awk -F', *' '$1 !~ /algencan_/ { s += $2 } END { print s + 0 }')
   fi
-  outros=$(ps -eo user:32,comm,pcpu --no-headers 2>/dev/null \
-           | awk -v eu="$EU" '$1 != eu && $3 > 50 { printf "%s%s:%s:%s", sep, $1, $2, $3; sep=";" }')
+  # pcpu primeiro e comm por ultimo (nomes de processo podem ter espaco);
+  # o %cpu do ps e a media desde o inicio do processo, nao instantaneo
+  outros=$(ps -eo pcpu,user:32,comm --no-headers 2>/dev/null \
+           | awk -v eu="$EU" '$2 != eu && $1 + 0 > 50 { c = $3; for (i = 4; i <= NF; i++) c = c "_" $i;
+                                                       printf "%s%s:%s:%s", sep, $2, c, $1; sep=";" }')
   echo "$(date +%s),$load1,$ocup,$NCPU,$gutil,$gmem,$gtot,$gout,\"$outros\"" >> "$OUT"
 done
