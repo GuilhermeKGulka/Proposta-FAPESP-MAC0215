@@ -9,3 +9,7 @@ CBS
 DALE
 RDW2D51F
 A0ESDNDL
+# anomalias da rodada NVIDIA de 14/12 (GPU com muito mais iteracoes ou tempo que a CPU)
+BLOCKQP4
+HADAMARD
+A5NNDNSL
